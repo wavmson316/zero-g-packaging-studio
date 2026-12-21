@@ -1,6 +1,6 @@
-# 零重力包装设计实验室 V6.5
+# 零重力包装设计实验室 V6.5.1
 
-[English](README.md) · [下载 Windows x64 绿色版](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Studio-V6.5-Windows-x64.zip) · [90 秒演示 · 1080p60](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
+[English](README.md) · [下载 Windows x64 绿色版](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip) · [90 秒演示 · 1080p60](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
 
 同一盒蓝莓，做成植物图鉴、美式农场和装饰艺术三种风格，摆上货架会有什么差别？从一份需求书出发，比较三套提案，修改文字图层，再把展开图折成立体纸盒。旋转盒身检查跨面图案是否对齐，预览烫银、局部 UV 等工艺，最后通过货架缩略图和印前检查复核设计。
 
@@ -27,3 +27,8 @@
 ```
 
 OpenBox3D 与第三方组件分别遵循 [runtime/LICENSE](runtime/LICENSE) 和 [Notices](Notices/) 中的相应条款。工作室保留试用和设备授权机制。
+
+## 更新提醒
+
+从 6.5.1 起，软件启动时和每运行 24 小时检查 GitHub 最新正式版，也可右键托盘图标选择「检查更新」。发现新版后，确认即可打开发行页下载。请解压到新目录并保留旧工程。6.5 用户需先手动更新一次。
+

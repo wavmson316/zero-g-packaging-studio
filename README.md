@@ -1,6 +1,6 @@
-# ZeroG Packaging Studio V6.5
+# ZeroG Packaging Studio V6.5.1
 
-[简体中文](README.zh-CN.md) · [Download for Windows x64](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Studio-V6.5-Windows-x64.zip) · [90-second demo · 1080p60](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
+[简体中文](README.zh-CN.md) · [Download for Windows x64](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip) · [90-second demo · 1080p60](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
 
 Design a folding carton and see how the artwork wraps around it. Start with one brief, compare three design directions, then edit the type and fold the dieline into a 3D box. Rotate it to inspect seams, preview foil and spot UV, and check readability at shelf size before preflight.
 
@@ -27,3 +27,8 @@ The 30-day trial starts on first launch. For activation, open Settings → Gener
 ```
 
 The OpenBox3D license and third-party terms are in [runtime/LICENSE](runtime/LICENSE) and [Notices](Notices/). These terms apply to their respective components. The studio retains its trial and activation requirements.
+
+## Update notifications
+
+Starting with 6.5.1, the studio checks GitHub's latest stable release on launch and every 24 hours while running. Right-click the tray icon to check manually. Updates open in your browser with your consent. Extract into a new folder and keep your projects. Users on 6.5 must download 6.5.1 manually once.
+

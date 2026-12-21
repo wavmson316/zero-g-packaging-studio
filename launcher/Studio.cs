@@ -7,8 +7,42 @@ using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:System.Reflection.AssemblyTitle("零重力包装设计实验室")]
-[assembly:System.Reflection.AssemblyVersion("6.5.0.0")]
+[assembly:System.Reflection.AssemblyVersion("6.5.1.0")]
 class Studio:Form{
+ const string Repo="wavmson316/zero-g-packaging-studio";
+ readonly Timer updateTimer=new Timer{Interval=86400000};
+ bool checking;
+ public static Version ParseRelease(string json){
+  var release=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,object>>(json);
+  if((bool)release["draft"]||(bool)release["prerelease"])return null;
+  string tag=(string)release["tag_name"];
+  if(tag=="v6.5-public")return new Version(6,5,0);
+  if(!System.Text.RegularExpressions.Regex.IsMatch(tag,@"\Av?\d+\.\d+(\.\d+)?\z"))throw new FormatException();
+  var version=new Version(tag.TrimStart('v'));
+  return new Version(version.Major,version.Minor,Math.Max(0,version.Build));
+ }
+ public static async Task<Version> Latest(){
+  using(var client=new System.Net.Http.HttpClient()){
+   client.Timeout=TimeSpan.FromSeconds(12);
+   client.DefaultRequestHeaders.UserAgent.ParseAdd("ZeroG-Studio");
+   return ParseRelease(await client.GetStringAsync("https://api.github.com/repos/"+Repo+"/releases/latest").ConfigureAwait(false));
+  }
+ }
+ async void CheckUpdate(bool manual){
+  if(checking||leaving)return;
+  checking=true;
+  try{
+   var latest=await Latest();
+   if(leaving||IsDisposed)return;
+   var current=typeof(Studio).Assembly.GetName().Version;
+   if(latest!=null && latest>current){
+    if(MessageBox.Show(this,"发现新版 V"+latest+"，当前为 V"+current.ToString(3)+"。\n打开 GitHub 发布页查看更新并下载？","零重力 · 软件更新",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes)
+     Process.Start(new ProcessStartInfo("https://github.com/"+Repo+"/releases/latest"){UseShellExecute=true});
+   }else if(manual)MessageBox.Show(this,"当前已是最新正式版 V"+current.ToString(3),NameText);
+  }catch(Exception){
+   if(manual&&!leaving&&!IsDisposed)MessageBox.Show(this,"暂时无法检查更新或打开发行页，请检查网络后重试。",NameText);
+  }finally{checking=false;}
+ }
  const string NameText="零重力包装设计实验室";
  static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
  readonly string runtime=Path.Combine(Root,"runtime");
@@ -41,6 +75,8 @@ class Studio:Form{
   tray.Icon=Icon;tray.Text=NameText;
   tray.ContextMenuStrip=new ContextMenuStrip();
   tray.ContextMenuStrip.Items.Add("打开实验室",null,(o,a)=>RestoreStudio());
+  tray.ContextMenuStrip.Items.Add("检查更新…",null,(o,a)=>{RestoreStudio();CheckUpdate(true);});
+  updateTimer.Tick+=(o,a)=>CheckUpdate(false);
   tray.ContextMenuStrip.Items.Add("退出软件",null,(o,a)=>ExitStudio());
   tray.DoubleClick+=(o,a)=>RestoreStudio();
   AutoScaleDimensions=new SizeF(96,96);
@@ -53,7 +89,7 @@ class Studio:Form{
   Controls.Add(web);
   var splash=new Panel{Dock=DockStyle.Fill,BackColor=Color.FromArgb(24,26,27)};
   var name=new Label{Text=NameText,AutoSize=true,Font=new Font("Microsoft YaHei UI",19),ForeColor=Color.White};
-  var status=new Label{Text="ZERO.G    /    PACKAGING STUDIO     6.3",AutoSize=true,Font=new Font("Consolas",10),ForeColor=Color.FromArgb(205,249,96)};
+  var status=new Label{Text="ZERO.G    /    PACKAGING STUDIO     6.5.1",AutoSize=true,Font=new Font("Consolas",10),ForeColor=Color.FromArgb(205,249,96)};
   var sign=new PictureBox{Image=new Icon(Icon,128,128).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom};
   splash.Controls.AddRange(new Control[]{name,status,sign});
   splash.Resize+=(o,e)=>{
@@ -137,6 +173,7 @@ class Studio:Form{
   await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(runtime,"assistant-ui.js")));
   web.CoreWebView2.Navigate(origin+"/");
   Text=NameText;canHide=true;tray.Visible=true;
+  updateTimer.Start();CheckUpdate(false);
  }
  void External(string link){
   Uri url;
@@ -148,7 +185,7 @@ class Studio:Form{
   if(canHide&&!quit&&e.CloseReason==CloseReason.UserClosing&&!File.Exists(closeFile)&&service!=null&&!service.HasExited){
    e.Cancel=true;Hide();return;
   }
-  leaving=true;tray.Visible=false;tray.Dispose();
+  leaving=true;updateTimer.Dispose();tray.Visible=false;tray.Dispose();
   if(web.CoreWebView2!=null)web.Dispose();
   if(service!=null)try{
    if(!service.HasExited){service.StandardInput.Close();if(!service.WaitForExit(5000))service.Kill();}
