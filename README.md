@@ -1,19 +1,29 @@
-# 零重力包装设计实验室 V6.5
+# ZeroG Packaging Studio V6.5
 
-[![一盒蓝莓，三种气质](cover.jpg)](https://github.com/wavmson316/zero-g-packaging-studio/releases/tag/v6.5)
+[简体中文](README.zh-CN.md) · [Download for Windows x64](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Studio-V6.5-Windows-x64.zip) · [90-second demo · 1080p60](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
 
-[下载 4K 介绍视频](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5/ZeroG-Packaging-Studio-V6.5-4K60.mp4) · [浏览镜头一览](storyboard.jpg) · [中文旁白字幕](zh-CN.srt)
+Design a folding carton and see how the artwork wraps around it. Start with one brief, compare three design directions, then edit the type and fold the dieline into a 3D box. Rotate it to inspect seams, preview foil and spot UV, and check readability at shelf size before preflight.
 
-90 秒走完一款蓝莓包装从设计需求到商业提案的过程。植物图鉴、美式农场、装饰艺术，三种风格并排对比。
+[![Watch the Blue Hill packaging walkthrough](cover.jpg)](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
 
-| 时间 | 画面 |
-|---|---|
-| 00:05 | 输入需求，滚动浏览 102 款归档盒型 |
-| 00:15 | 三套品牌提案 |
-| 00:35 | 修改品名、字体与字号 |
-| 00:45 | 拖动折叠进度，从展开图到立体纸盒 |
-| 00:55 | 360° 查看各个盒面 |
-| 01:05 | 纸张、覆膜、烫银与局部 UV |
-| 01:21 | 货架缩略图与印前检查 |
+[Storyboard](storyboard.jpg) · [Chinese subtitles](zh-CN.srt) · [User guide in Chinese](README.txt)
 
-影片结合软件界面采集与基于工程贴图制作的三维动画。三套提案采用已有设计案例。本仓库仅发布介绍视频及配套资料。
+## Try the Blue Hill project
+
+1. On Windows 10/11 x64 with .NET Framework 4.8 and Microsoft Edge WebView2 Runtime, extract the entire ZIP to a writable local folder. Run `ZeroG-Studio/ZeroG.exe`. Node.js is included.
+2. Download [A](samples/BLUE-HILL/A.boxproj), [B](samples/BLUE-HILL/B.boxproj) or [C](samples/BLUE-HILL/C.boxproj) and open it in the studio.
+3. Change the product name on the front panel, then move the fold slider to check how close the text sits to the crease. Compare the three designs at shelf size.
+
+![Blue Hill design comparison](samples/BLUE-HILL/Compare.png)
+
+The 30-day trial starts on first launch. For activation, open Settings → General → Device authorization. AI features require your own service account and may incur fees. Install Blender separately for Blender workflows. Keep `Data/` and `Agent/mcp.json` private.
+
+## Source and build
+
+`launcher/` contains the Windows launcher, `runtime/` the application modules and bundled web interface, and `Agent/` the assistant instructions. The release ZIP supplies Node.js, installed packages and WebView2 libraries. To rebuild the launcher, point PowerShell at a **copy** of the extracted folder. This replaces its executable:
+
+```powershell
+.\launcher\build.ps1 -StudioDir .\ZeroG-Studio
+```
+
+The OpenBox3D license and third-party terms are in [runtime/LICENSE](runtime/LICENSE) and [Notices](Notices/). These terms apply to their respective components. The studio retains its trial and activation requirements.
