@@ -1,0 +1,1 @@
+const s=[["foil","金银箔"],["suv","局部 UV"],["gloss","局部亮面"],["emb","压纹"],["holo","镭射"],["texture","纹理压印"],["sanding","磨砂"],["flock","植绒"],["luminous","蓄光"],["thermal","温变"]];s.map(([o])=>o);export{s as P};
