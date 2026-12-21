@@ -1,12 +1,48 @@
 # ZeroG Packaging Studio V6.5.1
 
-[简体中文](README.zh-CN.md) · [Download for Windows x64](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip) · [90-second demo · 1080p60](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
+[简体中文](README.zh-CN.md) · **[Download for Windows](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip)** · [Watch the 90-second tour](https://wavmson316.github.io/zero-g-packaging-studio/en.html)
 
-Design a folding carton and see how the artwork wraps around it. Start with one brief, compare three design directions, then edit the type and fold the dieline into a 3D box. Rotate it to inspect seams, preview foil and spot UV, and check readability at shelf size before preflight.
+**From flat artwork to a folded carton** — Explore three directions from a single brief. Edit the type, fold the carton, check the seams and preview foil before reviewing bleed panel by panel.
 
-[![Watch the Blue Hill packaging walkthrough](cover.jpg)](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
+## 01 · Edit type on the dieline
 
-[Storyboard](storyboard.jpg) · [Chinese subtitles](zh-CN.srt) · [User guide in Chinese](README.txt)
+Select Fresh Blueberries under the front panel and edit the text, font or size in the inspector. The berries, wordmark and background stay on separate layers, so a copy change leaves the illustration intact.
+
+![Edit type on the dieline](docs/edit.jpg)
+
+### Watch the 90-second tour
+
+[![Watch the 90-second tour](docs/demo.webp)](https://wavmson316.github.io/zero-g-packaging-studio/en.html)
+
+## 02 · Explore 102 carton structures
+
+Open New Project and search the archive by name or code. Switch between the assembled box and flat layout to check dimensions, tabs and the base before placing artwork.
+
+![Explore 102 carton structures](docs/archive.jpg)
+
+## 03 · One brief, three editable proposals
+
+Press Ctrl + J to brief the assistant on the product, audience and style. The AI workflow explores three directions. For Blue Hill, botanical illustration, American farm graphics and Art Deco become separate projects you can revise and compare.
+
+![One brief, three editable proposals](docs/lib2.jpg)
+
+## 04 · Watch the artwork wrap around corners
+
+In Materials & Preview, drag the fold slider or play the entire fold. Rotate the carton to spot a broken seam, a title too close to a crease or an upside-down side panel.
+
+![Watch the artwork wrap around corners](docs/fold.webp)
+
+## 05 · Apply foil just to the wordmark
+
+Choose paper and lamination, then assign a finish to the wordmark layer. Turn the dark green carton under the light to compare silver foil and spot UV and see when the brand name becomes hard to read.
+
+![Apply foil just to the wordmark](docs/silver.jpg)
+
+## 06 · Locate bleed issues before handoff
+
+In Delivery, inspect bleed warnings by panel and layer. Correct the artwork, then export an RGB proof for client review and a DXF dieline for structural checks.
+
+![Locate bleed issues before handoff](docs/proof.jpg)
 
 ## Try the Blue Hill project
 
@@ -14,7 +50,7 @@ Design a folding carton and see how the artwork wraps around it. Start with one 
 2. Download [A](samples/BLUE-HILL/A.boxproj), [B](samples/BLUE-HILL/B.boxproj) or [C](samples/BLUE-HILL/C.boxproj) and open it in the studio.
 3. Change the product name on the front panel, then move the fold slider to check how close the text sits to the crease. Compare the three designs at shelf size.
 
-![Blue Hill design comparison](samples/BLUE-HILL/Compare.png)
+
 
 The 30-day trial starts on first launch. For activation, open Settings → General → Device authorization. AI features require your own service account and may incur fees. Install Blender separately for Blender workflows. Keep `Data/` and `Agent/mcp.json` private.
 

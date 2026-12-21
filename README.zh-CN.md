@@ -1,12 +1,48 @@
 # 零重力包装设计实验室 V6.5.1
 
-[English](README.md) · [下载 Windows x64 绿色版](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip) · [90 秒演示 · 1080p60](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
+[English](README.md) · **[下载 Windows 绿色版](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip)** · [观看 90 秒实机演示](https://wavmson316.github.io/zero-g-packaging-studio/index.html)
 
-同一盒蓝莓，做成植物图鉴、美式农场和装饰艺术三种风格，摆上货架会有什么差别？从一份需求书出发，比较三套提案，修改文字图层，再把展开图折成立体纸盒。旋转盒身检查跨面图案是否对齐，预览烫银、局部 UV 等工艺，最后通过货架缩略图和印前检查复核设计。
+**从平面图稿到立体纸盒** — 用一份需求探索三套包装设计。在展开图上改字，折成纸盒看接缝，再给字标加烫银，交付前逐面排查出血风险。
 
-[![观看蓝莓包装设计演示](cover.jpg)](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5-public/ZeroG-Packaging-Studio-V6.5-1080p.mp4)
+## 01 · 在展开图上直接改字
 
-[镜头一览](storyboard.jpg) · [中文字幕](zh-CN.srt) · [使用说明](README.txt)
+左侧按盒面展开图层，选中正面的 Fresh Blueberries，在右侧修改品名、字体和字号。蓝莓插画、品牌字标和底色各自独立，改一个字也能保留原来的构图。
+
+![在展开图上直接改字](docs/edit.jpg)
+
+### 观看 90 秒实机演示
+
+[![观看 90 秒实机演示](docs/demo.webp)](https://wavmson316.github.io/zero-g-packaging-studio/index.html)
+
+## 02 · 从 102 款归档盒型中挑结构
+
+打开「新建项目 → 归档盒型」，按名称或编号搜索。在右侧切换成型和展开视图，核对尺寸、插舌和底部结构，再开始排版。
+
+![从 102 款归档盒型中挑结构](docs/archive.jpg)
+
+## 03 · 一份需求，三套可继续改的提案
+
+按 Ctrl + J 打开助手，确认产品规格、受众和风格。AI 三案设计会从同一份需求书探索不同方向。蓝莓案例里，植物图鉴、美式农场和装饰艺术分别保存为独立工程，可以逐案修改、并排比较。
+
+![一份需求，三套可继续改的提案](docs/lib2.jpg)
+
+## 04 · 拖动折叠进度，看图案怎样绕过盒角
+
+进入「材质与预览」，拖动右侧折叠进度条，或点击「播放折叠」。旋转成盒模型，逐面检查跨面插画能否接上、品名是否压到折线、侧面说明是否倒置。
+
+![拖动折叠进度，看图案怎样绕过盒角](docs/fold.webp)
+
+## 05 · 把烫银留给字标
+
+先选纸张和覆膜，再把局部工艺关联到字标图层。旋转深绿色盒身，比较烫银与局部 UV 在不同光线下的反光，看看品牌名是否仍然清楚。
+
+![把烫银留给字标](docs/silver.jpg)
+
+## 06 · 交付前，定位出血风险
+
+在「交付 → 风险与印前检查」按盒面和图层查看出血不足的位置。回到图稿修正，再分别导出给客户看的 RGB 评审稿和供结构核对的 DXF 刀模。
+
+![交付前，定位出血风险](docs/proof.jpg)
 
 ## 用蓝莓案例试一遍
 
@@ -14,7 +50,7 @@
 2. 下载 [方案 A](samples/BLUE-HILL/A.boxproj)、[方案 B](samples/BLUE-HILL/B.boxproj) 或 [方案 C](samples/BLUE-HILL/C.boxproj)，在软件里打开工程。
 3. 选中正面品名，修改字体和字号。拖动折叠进度条，观察文字在成盒后是否靠近折线，再比较三套方案在货架上的辨识度。
 
-![三套蓝莓包装方案](samples/BLUE-HILL/Compare.png)
+
 
 首次启动开始连续 30 天试用。需要激活时，打开「设置 → 常规 → 设备授权」。AI 功能需自行配置服务账户，可能产生费用；使用 Blender 工作流需另行安装 Blender。请勿分享使用后的 `Data/` 和 `Agent/mcp.json`。
 
