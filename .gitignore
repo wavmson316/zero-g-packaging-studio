@@ -1,0 +1,12 @@
+/Data/
+/Agent/mcp.json
+**/node_modules/
+*.exe
+*.dll
+*.dpapi
+*.key
+*.pfx
+.env*
+*.log
+*.zip
+*.mp4

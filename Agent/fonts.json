@@ -1,0 +1,177 @@
+[
+  {
+    "label": "Abril Fatface",
+    "ps": "AbrilFatface-Regular",
+    "cn": false,
+    "file": "fonts/OFL/abrilfatface/AbrilFatface-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/abrilfatface"
+  },
+  {
+    "label": "Alfa Slab One",
+    "ps": "AlfaSlabOne-Regular",
+    "cn": false,
+    "file": "fonts/OFL/alfaslabone/AlfaSlabOne-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/alfaslabone"
+  },
+  {
+    "label": "Anton",
+    "ps": "Anton-Regular",
+    "cn": false,
+    "file": "fonts/OFL/anton/Anton-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/anton"
+  },
+  {
+    "label": "Archivo Black",
+    "ps": "ArchivoBlack-Regular",
+    "cn": false,
+    "file": "fonts/OFL/archivoblack/ArchivoBlack-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/archivoblack"
+  },
+  {
+    "label": "Barlow Bold",
+    "ps": "Barlow-Bold",
+    "cn": false,
+    "file": "fonts/OFL/barlow/Barlow-Bold.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+  },
+  {
+    "label": "Barlow Medium",
+    "ps": "Barlow-Medium",
+    "cn": false,
+    "file": "fonts/OFL/barlow/Barlow-Medium.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+  },
+  {
+    "label": "Barlow",
+    "ps": "Barlow-Regular",
+    "cn": false,
+    "file": "fonts/OFL/barlow/Barlow-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/barlow"
+  },
+  {
+    "label": "Barlow Condensed Bold",
+    "ps": "BarlowCondensed-Bold",
+    "cn": false,
+    "file": "fonts/OFL/barlowcondensed/BarlowCondensed-Bold.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/barlowcondensed"
+  },
+  {
+    "label": "Barlow Condensed SemiBold",
+    "ps": "BarlowCondensed-SemiBold",
+    "cn": false,
+    "file": "fonts/OFL/barlowcondensed/BarlowCondensed-SemiBold.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/barlowcondensed"
+  },
+  {
+    "label": "Bebas Neue",
+    "ps": "BebasNeue-Regular",
+    "cn": false,
+    "file": "fonts/OFL/bebasneue/BebasNeue-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/bebasneue"
+  },
+  {
+    "label": "Bowlby One SC",
+    "ps": "BowlbyOneSC-Regular",
+    "cn": false,
+    "file": "fonts/OFL/bowlbyonesc/BowlbyOneSC-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/bowlbyonesc"
+  },
+  {
+    "label": "Bungee",
+    "ps": "Bungee-Regular",
+    "cn": false,
+    "file": "fonts/OFL/bungee/Bungee-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/bungee"
+  },
+  {
+    "label": "DM Serif Display Italic",
+    "ps": "DMSerifDisplay-Italic",
+    "cn": false,
+    "file": "fonts/OFL/dmserifdisplay/DMSerifDisplay-Italic.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/dmserifdisplay"
+  },
+  {
+    "label": "DM Serif Display",
+    "ps": "DMSerifDisplay-Regular",
+    "cn": false,
+    "file": "fonts/OFL/dmserifdisplay/DMSerifDisplay-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/dmserifdisplay"
+  },
+  {
+    "label": "Lilita One",
+    "ps": "LilitaOne",
+    "cn": false,
+    "file": "fonts/OFL/lilitaone/LilitaOne-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/lilitaone"
+  },
+  {
+    "label": "Lobster",
+    "ps": "Lobster-Regular",
+    "cn": false,
+    "file": "fonts/OFL/lobster/Lobster-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/lobster"
+  },
+  {
+    "label": "Ma Shan Zheng",
+    "ps": "MaShanZheng-Regular",
+    "cn": true,
+    "file": "fonts/OFL/mashanzheng/MaShanZheng-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/mashanzheng"
+  },
+  {
+    "label": "Pacifico",
+    "ps": "Pacifico-Regular",
+    "cn": false,
+    "file": "fonts/OFL/pacifico/Pacifico-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/pacifico"
+  },
+  {
+    "label": "Prata",
+    "ps": "Prata-Regular",
+    "cn": false,
+    "file": "fonts/OFL/prata/Prata-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/prata"
+  },
+  {
+    "label": "Righteous",
+    "ps": "Righteous-Regular",
+    "cn": false,
+    "file": "fonts/OFL/righteous/Righteous-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/righteous"
+  },
+  {
+    "label": "Space Mono Bold",
+    "ps": "SpaceMono-Bold",
+    "cn": false,
+    "file": "fonts/OFL/spacemono/SpaceMono-Bold.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/spacemono"
+  },
+  {
+    "label": "Space Mono",
+    "ps": "SpaceMono-Regular",
+    "cn": false,
+    "file": "fonts/OFL/spacemono/SpaceMono-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/spacemono"
+  },
+  {
+    "label": "Yeseva One",
+    "ps": "YesevaOne-Regular",
+    "cn": false,
+    "file": "fonts/OFL/yesevaone/YesevaOne-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/yesevaone"
+  },
+  {
+    "label": "ZCOOL KuaiLe",
+    "ps": "ZCOOLKuaiLe-Regular",
+    "cn": true,
+    "file": "fonts/OFL/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/zcoolkuaile"
+  },
+  {
+    "label": "ZCOOL XiaoWei",
+    "ps": "ZCOOLXiaoWei-Regular",
+    "cn": true,
+    "file": "fonts/OFL/zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf",
+    "source": "https://github.com/google/fonts/tree/main/ofl/zcoolxiaowei"
+  }
+]
