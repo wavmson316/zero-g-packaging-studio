@@ -10,10 +10,12 @@ WORKDIR /opt/zero-g/runtime
 COPY runtime/package.json runtime/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY runtime/ ./
+COPY Agent/ /opt/zero-g/Agent/
+RUN ln -s /data /opt/zero-g/Data
 
 VOLUME ["/data"]
 EXPOSE 58176
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-  CMD node -e "fetch('http://127.0.0.1:58176/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:58176/').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"
 
 CMD ["node", "web-server.mjs"]

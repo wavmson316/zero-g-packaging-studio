@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>零重力 · 管理员登录</title>
+<style>*{box-sizing:border-box}body{background:#17191a;color:#f7f7f5;display:grid;place-items:center;min-height:100dvh;margin:0;font:15px system-ui}form{width:min(390px,90vw);padding:32px;background:#232627;border-radius:20px;border:1px solid #393d3c}small{color:#cdf960;letter-spacing:2px}h1{font-size:24px;margin:12px 0 28px}input,button{display:block;width:100%;border:1px solid #474b48;border-radius:9px;background:#181a1b;color:white;padding:13px;margin:8px 0 18px;font:inherit}button{background:#cdf960;color:#151816;cursor:pointer;margin-bottom:0;font-weight:600}p{color:#ffcb90}label{color:#c6cbc9}</style>
+<form><small>ZERO.G　 /　 PACKAGING STUDIO</small><h1>零重力包装设计实验室</h1><label>管理员账号<input name="user" autocomplete="username" value="admin" required></label><label>当前密码<input name="password" type="password" autocomplete="current-password" required></label><section hidden><label>新密码 · 至少 5 位<input name="newPassword" type="password" autocomplete="new-password" minlength="5"></label><label>确认新密码<input name="confirmPassword" type="password" autocomplete="new-password"></label></section><p role="alert"></p><button>登录</button></form>
+<script>
+const form=document.forms[0],section=document.querySelector('section'),msg=document.querySelector('p'),btn=document.querySelector('button')
+function reset(){section.hidden=false;btn.textContent='修改密码并登录';section.querySelectorAll('input').forEach(i=>i.required=true)}
+if(location.pathname==='/account')reset()
+form.onsubmit=async e=>{
+ e.preventDefault();const data=Object.fromEntries(new FormData(form));data.change=!section.hidden
+ if(data.change&&data.newPassword!==data.confirmPassword){msg.textContent='两次输入的新密码不一致';return}
+ btn.disabled=true
+ try{const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const v=await r.json();if(v.reset){reset();msg.textContent='首次登录，请设置新密码';form.elements.newPassword.focus()}else if(v.ok)location.replace('/');else msg.textContent=v.error}catch{msg.textContent='连接失败，请重试'}finally{btn.disabled=false}
+}
+</script></html>

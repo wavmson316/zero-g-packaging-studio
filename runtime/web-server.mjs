@@ -9,6 +9,5 @@ process.env.OPENBOX3D_PORT ||= '58176';
 process.env.ZERO_G_HOST ||= '0.0.0.0';
 
 await import('./check.mjs');
-const { listen } = await import('./assistant.mjs');
-listen();
+
 await import('./app/server/index.mjs');

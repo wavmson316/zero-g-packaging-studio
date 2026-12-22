@@ -12,13 +12,15 @@ import sharp from 'sharp'
 
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 
-const folder=path.join(root,'Data','Assistant')
+const web=process.env.ZERO_G_WEB==='1'
+const folder=web?path.join(path.dirname(process.env.OPENBOX3D_DATA_DIR),'Assistant'):path.join(root,'Data','Assistant')
 
-const vault=path.join(folder,'providers.dpapi')
+const vault=path.join(folder,web?'providers.json':'providers.dpapi')
 
 let settings={},bad=false,controller=null
 
 function protect(bytes,reverse=false){
+ if(web)return bytes
 
  const cmd="$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Security;$b=[Convert]::FromBase64String([Console]::ReadToEnd());[Console]::Write([Convert]::ToBase64String([Security.Cryptography.ProtectedData]::"+(reverse?'Unprotect':'Protect')+"($b,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser)))"
 
@@ -100,11 +102,11 @@ export function configure(input){
 
  }
 
- fs.mkdirSync(folder,{recursive:true})
+ fs.mkdirSync(folder,{recursive:true,mode:0o700})
 
  const temp=vault+'.tmp'
 
- fs.writeFileSync(temp,protect(Buffer.from(JSON.stringify(next))))
+ fs.writeFileSync(temp,protect(Buffer.from(JSON.stringify(next))),{mode:0o600})
 
  fs.renameSync(temp,vault)
 

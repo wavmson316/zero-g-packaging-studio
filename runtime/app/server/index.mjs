@@ -17,28 +17,14 @@ import { registerExportApi } from './export-api.mjs';
 import { registerShowroom } from './agent/showroom.mjs';
 import { registerMaterialRenderApi } from './materials/render-api.mjs';
 import { registerMaterialsApi } from './materials/api.mjs';
-import { timingSafeEqual } from 'node:crypto';
+
 
 import { DATA_DIR, prepareLibrary } from './paths.mjs';
 await prepareLibrary();
 const app = connect();
 const httpServer = http.createServer(app);
 const server = { middlewares: app, httpServer };
-const webPassword = process.env.ZERO_G_WEB_PASSWORD || '';
-const unauthorized = res => {
-  res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="ZeroG Studio"', 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('需要登录 ZeroG Web / ZeroG Web login required');
-};
-// 业务 API 由同一个本机服务拥有，开发与生产使用相同路径和同源规则。
 app.use((req, res, next) => {
-  if (process.env.ZERO_G_WEB === '1' && webPassword) {
-    const token = String(req.headers.authorization || '');
-    const encoded = token.startsWith('Basic ') ? token.slice(6) : '';
-    let supplied = '';
-    try { supplied = Buffer.from(encoded, 'base64').toString('utf8').split(':').slice(1).join(':'); } catch {}
-    const a = Buffer.from(supplied), b = Buffer.from(webPassword);
-    if (!a.length || a.length !== b.length || !timingSafeEqual(a, b)) return unauthorized(res);
-  }
   let host;
   try { host = new URL(`http://${req.headers.host}`); } catch { res.writeHead(400); return res.end(); }
   const allowedHosts = process.env.ZERO_G_WEB === '1'
@@ -52,6 +38,7 @@ app.use((req, res, next) => {
   }
   next();
 });
+if(process.env.ZERO_G_WEB==='1') app.use((await import('./web-auth.mjs')).default);
 const agentDiscovery = registerAgentDiscovery(server, DATA_DIR);
 registerCreativeApi(server, { registry: agentDiscovery.registry });
 registerMaterialRenderApi(server, { registry: agentDiscovery.registry });

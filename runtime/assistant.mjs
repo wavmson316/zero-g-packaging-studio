@@ -29,7 +29,7 @@ const home=env.USERPROFILE||env.HOME||process.cwd()
 
 const npm=env.APPDATA?join(env.APPDATA,'npm','node_modules'):join(home,'.npm','node_modules')
 
-const dnode=join(home,'.dsh','dsh-runtimes','dsh-next-primary-runtime','dependencies','node','bin','node')
+const dnode=join(home,'.dsh','dsh-runtimes','dsh-next-primary-runtime','dependencies','node','bin',process.platform==='win32'?'node.exe':'node')
 
 const nodes=join(home,'.workbuddy','binaries','node','versions')
 
@@ -69,7 +69,10 @@ async function local64(){
 
 let child,busy=false,canceled=false,writing=false
 
-const send=payload=>console.log('ZG:'+Buffer.from(JSON.stringify(payload)).toString('base64'))
+import {AsyncLocalStorage} from 'node:async_hooks'
+const channel=new AsyncLocalStorage()
+export const webRequest=(req,reply)=>channel.run(reply,()=>dispatch(req))
+const send=payload=>channel.getStore()?channel.getStore()(payload):console.log('ZG:'+Buffer.from(JSON.stringify(payload)).toString('base64'))
 
 const stop=()=>{
 
@@ -458,6 +461,10 @@ export function listen(){
 
   try{req=JSON.parse(line)}catch{return}
 
+  await dispatch(req)
+ })
+}
+async function dispatch(req){
   if(req?.action==='local64')return send({local64:await local64()})
 
   if(req?.action==='loginHelp'){
@@ -574,7 +581,7 @@ export function listen(){
 
   if(req?.action==='stop')return stop()
 
-  if(busy||!req)return
+  if(busy||!req)return send({error:'任务进行中，请稍后再试'})
 
   busy=true;canceled=false
 
@@ -591,8 +598,6 @@ export function listen(){
  }catch(e){send({error:String(e.message).slice(0,400)})}
 
   finally{busy=false;writing=false}
-
- })
 
 }
 

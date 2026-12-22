@@ -7,7 +7,7 @@ services:
     environment:
       ZERO_G_WEB: "1"
       ZERO_G_ALLOWED_HOSTS: "${ZERO_G_ALLOWED_HOSTS:-}"
-      ZERO_G_WEB_PASSWORD: "${ZERO_G_WEB_PASSWORD:?Set ZERO_G_WEB_PASSWORD in .env}"
+      ZERO_G_WEB_PASSWORD: "${ZERO_G_WEB_PASSWORD:-admin}"
       OPENBOX3D_DATA_DIR: /data/Projects
     volumes:
       - ./nas-data:/data

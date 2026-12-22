@@ -27,7 +27,7 @@ export async function connectAgent({ directory = DATA_DIR, pluginVersion } = {})
   async function request(route, options = {}) {
     const {timeoutMs=30000,...fetchOptions}=options;
     const response = await fetch(origin + route, { ...fetchOptions,
-      headers: { Origin: origin, ...options.headers }, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+      headers: { Origin: origin, ...(process.env.ZERO_G_WEB==='1'?{'X-Studio-Internal':(await import('./web-token.mjs')).internalToken}:{}), ...options.headers }, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
     const body = await response.json();
     if (!response.ok || !body.ok) throw Object.assign(Error(body.error || `HTTP ${response.status}`), { status: response.status });
     return body;
