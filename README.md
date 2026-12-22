@@ -68,3 +68,7 @@ The OpenBox3D license and third-party terms are in [runtime/LICENSE](runtime/LIC
 
 Starting with 6.5.1, the studio checks GitHub's latest stable release on launch and every 24 hours while running. Right-click the tray icon to check manually. Updates open in your browser with your consent. Extract into a new folder and keep your projects. Users on 6.5 must download 6.5.1 manually once.
 
+
+## Mac and NAS Web edition
+
+Mac users do not need the Windows EXE. See [WEB-DEPLOY.md](WEB-DEPLOY.md) to run the browser edition on a DX4600 Docker host for project library, layer editing, 3D folding, materials and preflight.

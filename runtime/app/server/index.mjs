@@ -17,17 +17,34 @@ import { registerExportApi } from './export-api.mjs';
 import { registerShowroom } from './agent/showroom.mjs';
 import { registerMaterialRenderApi } from './materials/render-api.mjs';
 import { registerMaterialsApi } from './materials/api.mjs';
+import { timingSafeEqual } from 'node:crypto';
 
 import { DATA_DIR, prepareLibrary } from './paths.mjs';
 await prepareLibrary();
 const app = connect();
 const httpServer = http.createServer(app);
 const server = { middlewares: app, httpServer };
+const webPassword = process.env.ZERO_G_WEB_PASSWORD || '';
+const unauthorized = res => {
+  res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="ZeroG Studio"', 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('需要登录 ZeroG Web / ZeroG Web login required');
+};
 // 业务 API 由同一个本机服务拥有，开发与生产使用相同路径和同源规则。
 app.use((req, res, next) => {
+  if (process.env.ZERO_G_WEB === '1' && webPassword) {
+    const token = String(req.headers.authorization || '');
+    const encoded = token.startsWith('Basic ') ? token.slice(6) : '';
+    let supplied = '';
+    try { supplied = Buffer.from(encoded, 'base64').toString('utf8').split(':').slice(1).join(':'); } catch {}
+    const a = Buffer.from(supplied), b = Buffer.from(webPassword);
+    if (!a.length || a.length !== b.length || !timingSafeEqual(a, b)) return unauthorized(res);
+  }
   let host;
   try { host = new URL(`http://${req.headers.host}`); } catch { res.writeHead(400); return res.end(); }
-  if (!['127.0.0.1', 'localhost'].includes(host.hostname)) { res.writeHead(403); return res.end(); }
+  const allowedHosts = process.env.ZERO_G_WEB === '1'
+    ? new Set(['127.0.0.1', 'localhost', 'zero-g.local', ...(process.env.ZERO_G_ALLOWED_HOSTS || '').split(',').map(v => v.trim()).filter(Boolean)])
+    : new Set(['127.0.0.1', 'localhost']);
+  if (!allowedHosts.has(host.hostname)) { res.writeHead(403); return res.end(); }
   const origin = host.origin;
   if (req.url.startsWith('/api/') && req.headers.origin && req.headers.origin !== origin) {
     res.writeHead(403, { 'Content-Type': 'application/json' });
@@ -49,7 +66,7 @@ app.use('/examples', sirv(fileURLToPath(new URL('../../examples', import.meta.ur
 
 const port = Number(process.env.OPENBOX3D_PORT || 0);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('OPENBOX3D_PORT 必须是 0–65535 的整数。');
-const listenHost='127.0.0.1';
+const listenHost=process.env.ZERO_G_WEB === '1' ? (process.env.ZERO_G_HOST || '0.0.0.0') : '127.0.0.1';
 let stopping = false;
 const stopped = new Promise(resolve => {
   const stop = () => { stopping = true; resolve(); };

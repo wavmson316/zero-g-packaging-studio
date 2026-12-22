@@ -68,3 +68,7 @@ OpenBox3D 与第三方组件分别遵循 [runtime/LICENSE](runtime/LICENSE) 和 
 
 从 6.5.1 起，软件启动时和每运行 24 小时检查 GitHub 最新正式版，也可右键托盘图标选择「检查更新」。发现新版后，确认即可打开发行页下载。请解压到新目录并保留旧工程。6.5 用户需先手动更新一次。
 
+
+## Mac / NAS Web 版
+
+Mac 用户无需安装 EXE。DX4600 Docker 部署说明见 [WEB-DEPLOY.md](WEB-DEPLOY.md)：浏览器访问 NAS 地址即可使用项目库、图层编辑、3D 折叠、材质预览和印前检查。
