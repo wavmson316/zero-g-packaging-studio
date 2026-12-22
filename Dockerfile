@@ -7,8 +7,8 @@ ENV NODE_ENV=production \
     OPENBOX3D_DATA_DIR=/data/Projects
 
 WORKDIR /opt/zero-g/runtime
-COPY runtime/package.json ./
-RUN npm install --omit=dev --ignore-scripts
+COPY runtime/package.json runtime/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
 COPY runtime/ ./
 
 VOLUME ["/data"]
