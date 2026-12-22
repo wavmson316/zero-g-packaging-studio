@@ -182,7 +182,7 @@
 
  <details id="relay-settings"><summary>模型与中转站设置</summary>
 
- <small>支持 OpenAI 兼容接口。两组可独立配置。需求和参考照片会发送给所选服务，请使用可信地址。密钥由当前 Windows 账户加密保存。</small>
+ <small>需求和照片会发送到所选服务，请使用可信地址。密钥由当前 Windows 账户加密保存。</small>
 
  <div id="connections"></div><div class="row"><button type="button" id="save-relay">保存配置</button><button type="button" id="try-art">测试生图</button></div><small id="relay-state" role="status"></small></details>
 
@@ -772,7 +772,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  const allow=node('input','',vLine);allow.type='checkbox';allow.id='allow60'
 
- const vModel=node('input','',node('label','视觉模型 ID · 留空沿用对话模型',vision));vModel.id='vision-model';vModel.placeholder='使用对话接口的 URL 与密钥'
+ const vModel=node('input','',node('label','指定其他模型 ID（可选）',vision));vModel.id='vision-model';vModel.placeholder='留空跟随当前语言模型，共用地址和密钥'
 
  const cfgFor=k=>({url:relayFields[k].url.value.trim(),model:relayFields[k].model.value.trim(),key:relayFields[k].key.value.trim()})
 
@@ -796,13 +796,13 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   if(!allow.checked)return stateText.textContent='请先启用中转站识图。'
 
-  const c=cfgFor('chat');c.model=vModel.value.trim()||c.model;stateText.textContent='正在识别随机数字图…'
+  const c=cfgFor('chat');c.model=vModel.value.trim()||(c.model===cfg.chat.model&&provider.value==='API'&&pick64.value)||c.model;if((c.model===active64?!img64.checked:draft64.get(c.model)?.vision===false))return stateText.textContent='该模型已关闭图片输入，请在语言模型的高级参数中启用。';stateText.textContent='正在识别随机色块…'
 
   send({action:'vision60',kind:'chat',config:c})
 
  });probe60.id='test-vision60'
 
- node('small','模型列表不保证支持识图。测试仅发送一张随机数字图，会调用一次接口。关闭后不向中转站对话接口发送图片；Codex 和生图服务独立。',vision)
+ node('small','模型列表不保证支持识图。测试仅发送一张随机色块图，会调用一次接口。',vision)
 
  const styles60=node('section','',find('form'));find('#photo-row').after(styles60)
 
@@ -1584,7 +1584,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   }
 
-  if(r.vision60){stateText.textContent=r.passed?'识图通过，模型正确读出测试数字。':'未正确读出数字，请核实模型是否支持图片输入。';return}
+  if(r.vision60){stateText.textContent=r.passed?'识图通过，模型正确识别了色块顺序。':'色块顺序不符，请核实模型是否支持图片输入。';return}
 
   if(r.loginHelp){
 
@@ -2048,7 +2048,7 @@ function paint64(){
 
 const f64=relayFields.chat,box64=node('div','',settings);box64.id='box64';f64.key.parentElement.after(box64)
 
-box64.innerHTML='<label>上下文窗口<input placeholder="如 128K"></label><label>最大输出 Token<input placeholder="如 8K"></label><label>思考强度<select><option value="">跟随服务商</option><option>minimal</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option></select></label><label><input type="checkbox"> 支持图片输入</label><small>按模型保存。上下文用于本地文本估算，图片另计。仅对支持的模型指定思考强度。识图还需开启下方总开关。</small>'
+box64.innerHTML='<label>上下文窗口<input placeholder="如 128K"></label><label>最大输出 Token<input placeholder="如 8K"></label><label>思考强度<select><option value="">跟随服务商</option><option>minimal</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option></select></label><label><input type="checkbox"> 支持图片输入</label><small>按模型保存。上下文用于本地文本估算，图片另计。仅对支持的模型指定思考强度。识图还需在图片识别栏开启总开关。</small>'
 
 const [ctx64,max64,eff64,img64]=box64.querySelectorAll('input,select')
 
@@ -2078,7 +2078,7 @@ function reset64(){
 
  }
 
- draft64=new Map((cfg.models64||[]).map(m=>[m.id,m]));load64()}
+ draft64=new Map((cfg.models64||[]).map(m=>[m.id,m]));load64();sync653()}
 
 function collect64(){
 
@@ -2098,7 +2098,7 @@ box64.onchange=collect64
 
 f64.model.addEventListener('input',load64)
 
-f64.url.addEventListener('input',()=>{draft64.clear();find('#chat-list60')?.replaceChildren();load64()})
+f64.url.addEventListener('input',()=>{draft64.clear();find('#chat-list60')?.replaceChildren();load64();sync653()})
 
 node('style',`
 
@@ -2399,6 +2399,61 @@ for(const [id,label] of [['auto','自动 · 优先生图接口'],['codex','本�
 const engineLabel=engine.parentElement
 relayFields.image.url.parentElement.before(engineLabel)
 node('small','Gemini 请填写含 /v1beta 的代理地址和实际模型 ID，使用 Bearer 鉴权。',engineLabel)
+const tabs653=node('div','',settings);tabs653.id='model-tabs'
+const connections=find('#connections');connections.before(tabs653)
+const advanced=node('details','',f64.url.parentElement.parentElement)
+node('summary','高级参数 · 上下文、思考强度与图片输入',advanced);advanced.append(box64)
+const pages653=[['语言模型',f64.url.closest('section')],['生图模型',engine.closest('section')],['图片识别',vision]]
+const dsh653=node('section','',connections);dsh653.append(dshKey.parentElement,clearDsh.parentElement)
+if(window.studioBridge){dsh653.hidden=true;engine.querySelector('[value=codex]').disabled=true}
+else pages653.push(['DSH',dsh653])
+function select653(index){
+ pages653.forEach(([,pane],i)=>{pane.hidden=i!==index;tabs653.children[i].setAttribute('aria-pressed',String(i===index))})
+ if(index===2)sync653();find('#try-art').hidden=index!==1;content65.scrollTop=0
+}
+pages653.forEach(([name,pane],i)=>{button(tabs653,name,()=>select653(i));pane.dataset.modelPage=i})
+select653(0)
+const follow653=button(vision,'跟随语言模型',()=>{vModel.value='';find('#vision-list60').value='';sync653()})
+vModel.parentElement.before(follow653)
+function sync653(){
+ const base=f64.model.value.trim()
+ const id=(base===cfg.chat.model&&provider.value==='API'&&pick64.value)||base
+ follow653.textContent=(vModel.value.trim()?'改用语言模型':'跟随语言模型')+' · '+(id||'请先配置')
+ follow653.disabled=!vModel.value.trim()
+}
+vModel.addEventListener('input',sync653);f64.model.addEventListener('input',sync653)
+node('style',`
+html body #studio-ai[open] #sheet65:has(#relay-settings:not([hidden])){max-height:96vh}
+#studio-ai #sheet65:has(#relay-settings:not([hidden])) #top65{padding:6px 20px;font-size:15px}
+#studio-ai #sheet65:has(#relay-settings:not([hidden])) #content65{padding:10px 20px}
+#studio-ai #sheet65:has(#relay-settings:not([hidden])) #nav60{padding-bottom:6px;margin-bottom:6px}
+#studio-ai #sheet65 #relay-settings{padding:0;border:none}
+#studio-ai #sheet65 #connections section>label:has(>#image-model){grid-row:3}
+#studio-ai #sheet65 #connections section>label:has(>#image-url){grid-row:2}
+#studio-ai #sheet65 #connections section>label:has(>#chat-model){grid-row:2}
+#studio-ai #sheet65 #connections section>label:has(>#chat-url){grid-row:1}
+#studio-ai #sheet65 #connections section>label:has(>#vision-model){grid-row:auto}
+#studio-ai #sheet65 #connections section>label:has(>#image-key){grid-row:2}
+@media(max-width:580px){#studio-ai #sheet65 #connections section>label{grid-row:auto!important;grid-column:1!important}}
+#studio-ai #sheet65 #model-tabs{display:flex;gap:4px;padding:4px;background:var(--subtle);border-radius:10px;margin-top:10px}
+#studio-ai #model-tabs button{flex:1;padding:8px 3px;border:0;background:transparent;font-size:13px}
+#studio-ai #model-tabs button[aria-pressed=true]{background:var(--hot);color:var(--hot-ink)}
+#studio-ai #sheet65 #connections{display:block;margin:10px 0}
+#studio-ai #sheet65 #connections section{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;padding:0;gap:10px 16px}
+#studio-ai #connections section>:is(b,strong,details,small,label:has(#chat-model,#image-model,#vision-model)){grid-column:1/-1}
+#studio-ai #connections section>b{display:none}
+#studio-ai #connections section>label:has(#chat-key,#image-key){grid-column:2;grid-row:1}
+#studio-ai #connections [data-model-page="1"]>label:has(#image-key){grid-row:2}
+#studio-ai #connections label:has(>select:not([id])){grid-column:1/-1}
+#studio-ai #connections label:not(.inline-setting){display:grid;min-width:0}
+#studio-ai #connections :is(select,input,.row){min-width:0;max-width:100%}
+#studio-ai #connections .row select{flex:1;width:0}
+#studio-ai #connections section>details{font-size:13px}
+#studio-ai #sheet65 #relay-state{display:block;margin-top:8px;overflow-wrap:anywhere}
+#studio-ai #sheet65 #connections+.row{position:sticky;bottom:0;background:var(--surface,#1b1d1e);padding:6px 0}
+#studio-ai #save-relay{background:var(--hot);color:var(--hot-ink)}
+@media(max-width:580px){#studio-ai #sheet65 #connections section{grid-template-columns:1fr}#studio-ai #sheet65 #connections section>label:has(#chat-key,#image-key){grid-area:auto}}
+`,document.head)
 const library=node('div','',sheet65)
 library.id='artLibrary'
 library.hidden=true

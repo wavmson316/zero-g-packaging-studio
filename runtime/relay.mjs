@@ -34,11 +34,17 @@ function protect(bytes,reverse=false){
 
 if(fs.existsSync(vault))try{settings=JSON.parse(protect(fs.readFileSync(vault),true).toString('utf8'))}catch{bad=true}
 
+// Legacy settings sometimes duplicated the default chat ID.
+function visionOverride(){
+ const v=settings.vision
+ return v?.model && (v.explicit || v.model!==settings.chat?.model) ? v.model : ''
+}
+
 export function preferences(){
 
  const mask=o=>({url:o?.url||'',model:o?.model||'',saved:!!o?.key})
 
- return {dshSaved:!!settings.dshKey,engine:settings.engine||'auto',models64:settings.models64||[],vision:settings.vision||{enabled:true,model:''},chat:mask(settings.chat),image:mask(settings.image),unreadable:bad}
+ return {dshSaved:!!settings.dshKey,engine:settings.engine||'auto',models64:settings.models64||[],vision:{enabled:settings.vision?.enabled!==false,model:visionOverride()},chat:mask(settings.chat),image:mask(settings.image),unreadable:bad}
 
 }
 
@@ -62,7 +68,7 @@ export function baseURL(address){
 
 export function configure(input){
 
- const next={dshKey:input.clearDsh?'':input.dshKey?.trim()||settings.dshKey,engine:input.engine||'auto',vision:{enabled:input.vision?.enabled!==false,model:String(input.vision?.model||'').trim().slice(0,160)}}
+ const next={dshKey:input.clearDsh?'':input.dshKey?.trim()||settings.dshKey,engine:input.engine||'auto',vision:{explicit:true,enabled:input.vision?.enabled!==false,model:String(input.vision?.model||'').trim().slice(0,160)}}
 
  for(const kind of ['chat','image']){
 
@@ -275,7 +281,7 @@ export async function relay(kind,prompt,images=[],id64=""){
 
   if(settings.vision?.enabled===false)throw Error('中转站识图已关闭，请在设置启用或选择 Codex。')
 
-  if(settings.vision?.model)cfg.model=settings.vision.model
+  cfg.model=visionOverride()||cfg.model
 
  }
 
@@ -351,13 +357,17 @@ export async function probeVision(v){
 
  if(!cfg.model)throw Error('请先选择视觉模型或对话模型。')
 
- const code=String(10000+Math.floor(Math.random()*90000))
+ // Use shapes instead of text: slim Docker images may have no fonts.
+ const colors={red:'#ff0000',blue:'#0000ff',green:'#008000',yellow:'#ffff00',black:'#000000'}
+ const pool=Object.keys(colors),answer=[]
+ while(answer.length<4)answer.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ const tiles=answer.map((c,i)=>`<rect x="${20+i*160}" y="20" width="120" height="120" fill="${colors[c]}"/>`).join('')
+ const buf=await sharp(Buffer.from(`<svg width="640" height="160"><rect width="640" height="160" fill="white"/>${tiles}</svg>`)).png().toBuffer()
 
- const buf=await sharp(Buffer.from('<svg width="360" height="130"><rect width="360" height="130" fill="white"/><text font-family="Arial" x="60" y="96" font-size="80">'+code+'</text></svg>')).png().toBuffer()
+ const res=await post(cfg,'chat/completions',{model:cfg.model,stream:false,messages:[{role:'user',content:[{type:'text',text:'Name the four square colors from left to right. Use only English words from red, blue, green, yellow, black.'},{type:'image_url',image_url:{url:'data:image/png;base64,'+buf.toString('base64')}}]}]},AbortSignal.timeout(50000))
 
- const res=await post(cfg,'chat/completions',{model:cfg.model,stream:false,messages:[{role:'user',content:[{type:'text',text:'Read only the digits in this test image. No other text.'},{type:'image_url',image_url:{url:'data:image/png;base64,'+buf.toString('base64')}}]}]},AbortSignal.timeout(50000))
-
- return String(res.choices?.[0]?.message?.content||'').trim()===code
+ const words=String(res.choices?.[0]?.message?.content||'').toLowerCase().match(/\b(red|blue|green|yellow|black)\b/g)
+ return words?.join(',')===answer.join(',')
 
 }
 
