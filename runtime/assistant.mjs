@@ -25,11 +25,11 @@ const env=process.env
 
 const join=path.join
 
-const npm=join(env.APPDATA,'npm','node_modules')
+const home=env.USERPROFILE||env.HOME||process.cwd()
 
-const home=env.USERPROFILE
+const npm=env.APPDATA?join(env.APPDATA,'npm','node_modules'):join(home,'.npm','node_modules')
 
-const dnode=join(home,'.dsh','dsh-runtimes','dsh-next-primary-runtime','dependencies','node','bin','node.exe')
+const dnode=join(home,'.dsh','dsh-runtimes','dsh-next-primary-runtime','dependencies','node','bin','node')
 
 const nodes=join(home,'.workbuddy','binaries','node','versions')
 
@@ -37,11 +37,11 @@ const node24=[...(fs.existsSync(nodes)?fs.readdirSync(nodes).filter(n=>/^2[4-9]\
 
 const codex=join(npm,'@openai','codex','bin','codex.js')
 
-const wb=join(env.LOCALAPPDATA,'Programs','WorkBuddy','resources','app.asar.unpacked','cli','dist','codebuddy-lite-wb.mjs')
+const wb=join(env.LOCALAPPDATA||join(home,'.local','share'),'Programs','WorkBuddy','resources','app.asar.unpacked','cli','dist','codebuddy-lite-wb.mjs')
 
 const dsh=join(npm,'@deepseek-ai','dsh','lib','bin.js')
 
-const cli=env.PATH.split(';').map(dir=>join(dir,'codex.exe')).find(p=>path.isAbsolute(p)&&fs.existsSync(p))
+const cli=(env.PATH||'').split(path.delimiter).map(dir=>join(dir,process.platform==='win32'?'codex.exe':'codex')).find(p=>path.isAbsolute(p)&&fs.existsSync(p))
 
 const available={Codex:fs.existsSync(codex)||!!cli,WorkBuddy:!!node24&&fs.existsSync(wb),DSH:fs.existsSync(dnode)&&fs.existsSync(dsh)}
 
