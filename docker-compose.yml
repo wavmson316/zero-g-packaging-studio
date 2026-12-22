@@ -1,7 +1,6 @@
 services:
   zero-g-web:
     build: .
-    container_name: zero-g-web
     restart: unless-stopped
     ports:
       - "58176:58176"
