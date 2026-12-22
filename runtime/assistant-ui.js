@@ -172,13 +172,13 @@
 
  <textarea id="login-help" readonly hidden></textarea>
 
- <label>操作<select id="mode"><option value="studio">Packaging Studio · 三案设计</option><option value="create">快速新建 · 单案</option><option value="edit">对话修改当前工程</option><option value="redraw">重绘插画 · 保留文字</option></select></label>
+ <label>操作<select id="mode"><option value="studio">Packaging Studio · 三案设计</option><option value="create">快速新建 · 单案</option><option value="edit">对话修改当前工程</option><option value="smart">自由聊天与改稿</option><option value="redraw">重绘插画 · 保留文字</option></select></label>
 
  <div id="photo-row"><label>产品照片 · 最多 3 张<input id="photos" type="file" multiple accept="image/png,image/jpeg,image/webp"></label><div id="thumbs"></div></div>
 
  <div id="conversation" hidden></div><label id="rev"><input type="checkbox" id="copy" checked>另存为新版本，保留原稿</label>
 
- <label>设计需求<textarea id="brief" maxlength="3000" placeholder="例如，设计一款 MOSS 反插茶盒。松针绿底，米白色英文标题，两侧延续细线构图。"></textarea></label>
+ <label>和设计助手说话<textarea id="brief" maxlength="3000" placeholder="可以聊设计、问问题，或直接说“把主标题放大一些”。"></textarea></label>
 
  <details id="relay-settings"><summary>模型与中转站设置</summary>
 
@@ -1008,7 +1008,9 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  settings.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()})
 
- const messages=()=>{try{return JSON.parse(localStorage.getItem('zg.chat.'+pid()))||[]}catch{return []}}
+ const chatKey=()=> 'zg.chat.'+(pid()||'new')
+
+ const messages=()=>{try{return JSON.parse(localStorage.getItem(chatKey()))||[]}catch{return []}}
 
  const drawChat=()=>{
 
@@ -1020,7 +1022,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   }
 
-  log.hidden=!log.childElementCount||!['edit','redraw'].includes(mode.value)
+  log.hidden=!log.childElementCount||!['edit','smart','redraw'].includes(mode.value)
 
   log.scrollTop=log.scrollHeight
 
@@ -1118,7 +1120,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   }
 
-  const batch=mode.value==='studio',edit=mode.value==='edit',art=mode.value==='redraw'
+  const batch=mode.value==='studio',edit=mode.value==='edit'||mode.value==='smart',art=mode.value==='redraw'
 
   box.hidden=!batch
 
@@ -1126,7 +1128,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   find('#photo-row').hidden=!(batch||art)
 
-  rev.hidden=!edit;find("#past").hidden=!batch
+  rev.hidden=!(edit&&pid());find("#past").hidden=!batch
 
   dialog.classList.toggle('wide',batch)
 
@@ -1509,7 +1511,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   }
 
-  if(action==='edit'){req.asCopy=find('#copy').checked;req.previous=messages().slice(-3)}
+  if(['edit','smart'].includes(action)){req.asCopy=find('#copy').checked;req.previous=messages().slice(-5)}
 
   if(['brief','resume','history'].includes(action)){cards([]);history.replaceChildren();drawDraft(null)}
 
@@ -1517,9 +1519,9 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   find('#cycles-preview').hidden=true
 
-  if(['brief','history','create','edit','redraw','test'].includes(action)){steps65.hidden=true;timeline65.replaceChildren()}
+  if(['brief','history','create','edit','smart','redraw','test'].includes(action)){steps65.hidden=true;timeline65.replaceChildren()}
 
-  busy=true;last=req;if(['confirm','edit','create','redraw'].includes(action))brief.value='';open.hidden=true;update()
+  busy=true;last=req;if(['confirm','edit','smart','create','redraw'].includes(action))brief.value='';open.hidden=true;update()
 
   show(action==='cycles'?'正在准备 Blender 渲染…':action==='vectorExport'?'导出已保存的图稿，Illustrator 首次启动可能需要一分钟…':action==='test'?'正在测试连接…':action==='brief'?'正在分析产品与三套艺术方向…':'正在处理，请保持工作台打开…')
 
@@ -1736,15 +1738,16 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   }
 
-  if(!r.error&&['edit','redraw'].includes(last?.action)){
+  if(!r.error&&['smart','edit','redraw'].includes(last?.action)){
 
    const thread=[...messages(),{request:last.prompt,answer:r.message}].slice(-8)
 
-   if(!r.openUrl)localStorage.setItem('zg.chat.'+last.projectId,JSON.stringify(thread))
+   if(!r.openUrl)localStorage.setItem('zg.chat.'+(last.projectId||'new'),JSON.stringify(thread))
 
    if(r.openUrl)localStorage.setItem('zg.chat.'+new URL(r.openUrl,location.href).searchParams.get('project'),JSON.stringify(thread))
 
    if(brief.value===last.prompt)brief.value=''
+   drawChat()
 
   }else if(r.error&&!brief.value&&last?.prompt)brief.value=last.prompt
 
@@ -1819,6 +1822,8 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
  ['快速新建','想做一款什么包装？','告诉我盒型、尺寸和文案，我会创建一份可编辑的工程。',['新建反插盒','设计咖啡纸盒']],
 
  ['修改工程','想改哪里？','可以调整文字、配色或版式。发送前请保存手动修改。',['放大主标题','调整配色','优化版式']],
+
+ ['自由聊天与改稿','有什么想法或问题都可以直接聊；明确要改时，我会读取工程并执行。','可以先聊设计思路，也可以直接说“把主标题放大”，我会自动判断。',['帮我看看这个包装怎么样','把主标题放大一些']],
 
  ['重绘插画','想怎样调整插画？','描述要保留的细节和希望改变的画面，文字会保留。',['改为版画风格','柔和自然光']]
 
@@ -2528,7 +2533,7 @@ sheet65.addEventListener('close',()=>{dshKey.value=''})
 
    mode.querySelector('[value=edit]').disabled=mode.querySelector('[value=redraw]').disabled=!pid()
 
-   mode.value=forced==='studio'?'studio':pid()?'edit':'studio'
+   mode.value=forced==='studio'?'studio':'smart'
 
   }
 

@@ -58,7 +58,7 @@ async function handle(req,res,next){
       const token=random();sessions.set(token,now+43200000)
       res.setHeader('Set-Cookie',`zg_session=${token}; Path=/; Max-Age=43200; HttpOnly; SameSite=Strict`);return json(200,{ok:true})
     }
-    if(!['detect','catalog','validateBox','configure','models60','vision60','test','testImage','create','edit','stop','brief','history','confirm','resume','redraw','materials','director60','viewShots'].includes(data.action))return json(400,{error:'此功能需要桌面版'})
+    if(!['detect','catalog','validateBox','configure','models60','vision60','test','testImage','smart','create','edit','stop','brief','history','confirm','resume','redraw','materials','director60','viewShots'].includes(data.action))return json(400,{error:'此功能需要桌面版'})
     res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'})
     await webRequest({...data,provider:'API'},value=>res.write(JSON.stringify(value)+'\n'));return res.end()
   }
