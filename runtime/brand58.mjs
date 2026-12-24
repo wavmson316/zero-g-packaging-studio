@@ -1,3 +1,5 @@
+import {dirname as dataParent} from 'node:path'
+const studioData=root=>process.env.ZERO_G_WEB==='1'?dataParent(process.env.OPENBOX3D_DATA_DIR):join(root,'Data')
 import fs from 'node:fs'
 
 import {crc32} from 'node:zlib'
@@ -152,7 +154,7 @@ function embedded(b){
 
 export function vector58(root,b){
 
- const f=join(root,'Data','Studio','VectorMasters',hash(b)+'.json')
+ const f=join(studioData(root),'Studio','VectorMasters',hash(b)+'.json')
 
  const m=embedded(b)??(fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):null)
 
@@ -202,7 +204,7 @@ export async function apply58({dir,key,root,input,d,s,geo,agent,mark,options,dpi
 
  const {width:W,height:H}=local(face)
 
- const registry=join(root,'Data','Studio','VectorMasters')
+ const registry=join(studioData(root),'Studio','VectorMasters')
 
  fs.mkdirSync(registry,{recursive:true})
 

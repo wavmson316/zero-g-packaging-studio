@@ -1,3 +1,4 @@
+import {hasMedia,dropMedia} from './mediaPlacement.js';
 import {t as tr, useLanguage} from './language.js';
 import { paperColorOf } from '../materials/substrates.js';
 import { layerDomId } from '../design/identity.js';
@@ -59,7 +60,7 @@ export function SheetCanvas({ view, g: sourceG, layout, children, onImageDrop, e
   const editOn = s.editMode && view === 'structure' && canEditLineTypes(s, g);
   const lineControls=!g.displayOnly||!!layout;
   const lineMode=editOn?'all':(['all','cut','crease','none'].includes(s.dielineDisplay)?s.dielineDisplay:'all');
-  const hasImageDrag = e => Array.from((e.dataTransfer && e.dataTransfer.items) || []).some(it => it.kind === 'file' && /^image\/(png|jpeg|webp)$/i.test(it.type));
+  const hasImageDrag = e => hasMedia(e)||Array.from((e.dataTransfer && e.dataTransfer.items) || []).some(it => it.kind === 'file' && /^image\/(png|jpeg|webp)$/i.test(it.type));
 
   const mmPt = e => {
     const r = elRef.current.getBoundingClientRect();
@@ -246,9 +247,10 @@ export function SheetCanvas({ view, g: sourceG, layout, children, onImageDrop, e
     if (view !== 'design' || !onImageDrop || !hasImageDrag(e)) return;
     e.preventDefault();
     const panel = containerAt(g, mmPt(e));
-    if (!panel) { setDropPanel(null); return; }
+    if (!panel) { setDropPanel(null); if(hasMedia(e))dropMedia(e,null); return; }
     const point = mapPoint(layout?.maps.get(panel.panelId), mmPt(e), true);
     setDropPanel(null);
+    if(hasMedia(e))return dropMedia(e,panel.panelId,point);
     onImageDrop(e.dataTransfer.files, point, sourceG.panels.find(p => p.panelId === panel.panelId));
   };
 

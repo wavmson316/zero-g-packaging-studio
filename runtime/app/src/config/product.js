@@ -32,8 +32,9 @@ export const product = {
   name: '零重力包装设计实验室', mark: 'ZERO.G', version:'6.3.0',
   logo: (import.meta.env?.BASE_URL || '/') + 'brand/zero.png',
   live, plugin: 'zero_packaging',
-  get library() { return live ? t('浏览器项目','In this browser') : t('本机项目','On this device'); },
+  get library() { return globalThis.zgAccount ? t('我的项目','My projects') : live ? t('浏览器项目','In this browser') : t('本机项目','On this device'); },
   get storage() {
+    if(globalThis.zgAccount)return t('项目与图片保存在 NAS 的个人目录中。可下载工程文件备份。','Projects and artwork are in your personal NAS folder. Download a project to back it up.');
     return live
       ? t('项目与图片保存在此浏览器。清除网站数据会删除项目，请下载工程文件备份。','Projects and images live in this browser. Download a backup before clearing site data.')
       : t('项目与图片保存在本机。重要设计可下载工程文件，便于备份与迁移。','Projects and images stay on this computer. Download a project file to back up or move your work.');

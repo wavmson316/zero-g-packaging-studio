@@ -63,6 +63,11 @@ async function handleUpload(req, res) {
   const mimeType = String(req.headers['content-type'] || '').split(';')[0].toLowerCase();
   if (!MIME_TYPES.has(mimeType)) throw new Error('仅支持 PNG、JPEG、WebP 图片');
   const bytes = await readBody(req);
+  send(res, 200, {ok:true,asset:await storeImageAsset(bytes,mimeType)});
+}
+export async function storeImageAsset(bytes,mimeType){
+  if(!MIME_TYPES.has(mimeType)||bytes.length>MAX_IMAGE_BYTES)throw Error('素材格式不支持或超过 50 MB');
+
   if (!bytes.length) throw new Error('图片为空');
   const meta = await sharp(bytes, {limitInputPixels: 48000000}).metadata();
   if ((meta.pages || 1) !== 1 || !['png','jpeg','webp'].includes(meta.format)) throw Error('请导入静态图片');
@@ -77,16 +82,13 @@ async function handleUpload(req, res) {
   } finally {
     await fs.unlink(temp).catch(() => {});
   }
-  send(res, 200, {
-    ok: true,
-    asset: {
+  return {
       url: `/api/project/assets/content?key=${encodeURIComponent(key)}`,
       key,
       digest: `sha256:${digest}`,
       mimeType,
       bytes: bytes.length
-    }
-  });
+  };
 }
 
 async function handleContent(req, res) {
@@ -98,7 +100,7 @@ async function handleContent(req, res) {
     res.writeHead(200, {
       'Content-Type': asset.mimeType,
       'Content-Length': String(asset.bytes.length),
-      'Cache-Control': 'public, max-age=31536000, immutable'
+      'Cache-Control': process.env.ZERO_G_WEB==='1'?'private, no-store':'public, max-age=31536000, immutable'
     });
     res.end(asset.bytes);
     return;

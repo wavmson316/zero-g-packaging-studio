@@ -159,9 +159,9 @@ import {IconFolderOpen as StudioFolder, IconRefresh as StudioRefresh, IconPlugCo
 export function StudioTools({home=false}){
  if(!window.studioDesktop)return null
  return <div className="desktop-actions">
-  <button type="button" onClick={()=>window.studioDesktop('directory')}><StudioFolder size={17}/>{t('工程目录','Folder')}</button>
-  <button type="button" onClick={()=>window.studioDesktop('refresh')}><StudioRefresh size={16}/>{t('刷新','Reload')}</button>
-  <button type="button" onClick={()=>window.studioDesktop('mcp')}><StudioPlug size={17}/>{t('外部 MCP','MCP')}</button>
+  <button type="button" onClick={()=>window.studioBridge?window.openDesignMedia():window.studioDesktop('directory')}><StudioFolder size={17}/>{window.studioBridge?t('素材中心','Assets'):t('工程目录','Folder')}</button>
+  <button type="button" onClick={()=>window.studioBridge?window.dispatchEvent(new Event('focus')):window.studioDesktop('refresh')}><StudioRefresh size={16}/>{t('刷新','Reload')}</button>
+  {(!window.zgAccount||window.zgAccount==='admin')&&<button type="button" onClick={()=>window.studioDesktop('mcp')}><StudioPlug size={17}/>{t('外部 MCP','MCP')}</button>}
   {!home&&<button type="button" className="studio-direct" onClick={()=>window.openStudioAI()}><StudioSparkles size={17}/>{t('AI 设计','AI design')}</button>}
  </div>
 }

@@ -125,7 +125,7 @@ Keep the ${['upper','lower','left'][i]} area of the main face calm for editable 
 
 export async function studio(req,{model,send,root,check}){
 
- const base=join(root,'Data','Studio')
+ const base=process.env.ZERO_G_WEB==='1'?join(path.dirname(DATA_DIR),'Studio'):join(root,'Data','Studio')
 
  fs.mkdirSync(base,{recursive:true})
 
@@ -196,6 +196,7 @@ export async function studio(req,{model,send,root,check}){
 
  const j=load(req.id),dir=join(base,j.id),save=()=>write(join(dir,'job.json'),j)
 
+ if(req.action==='resume'&&j.quickThree)return {id:j.id,results:j.results,message:'已恢复 '+j.results.length+' 份设计。'}
  if(req.action==='resume'&&!j.approved)return {draft:j.brief,prompt:j.prompt,photos:j.photos,references:j.references,id:j.id,message:'已恢复待确认的需求书。'}
 
  if(req.action==='confirm'&&!j.approved){

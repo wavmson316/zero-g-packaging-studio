@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>账号与用户管理 · 零重力</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color-scheme:dark;color:#f5f6f3;background:#181a1b;font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{margin:0 auto;padding:36px 20px;width:min(980px,100%)}
+header,.line,nav,.ops{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.line{justify-content:space-between}
+header{padding-bottom:22px;border-bottom:1px solid #393c3b}header b{font-size:18px}header b span{color:#cefa55;margin-right:16px;letter-spacing:.05em}
+h1{font-size:25px;font-weight:600;margin:28px 0 12px}
+h2{font-size:16px;margin:0 0 4px}button,a,input{border:1px solid #484d4a;color:inherit;background:#292c2e;text-decoration:none;border-radius:8px;padding:7px 13px;font:inherit}
+button,a{cursor:pointer;white-space:nowrap}button:hover,a:hover{border-color:#cefa55}button:disabled{opacity:.5;cursor:wait}
+small,.muted{color:#adb3b0;font-size:13px}nav{margin:0 0 19px}
+section,.card{background:#222527;border:1px solid #3b3e40;border-radius:15px;padding:19px 22px;margin:14px 0}
+nav button{background:none;border-color:transparent;color:#c4c9c6}
+nav button[aria-pressed=true],.badge{background:#303d22;border-color:#526342;color:#cefa55}
+.badge{font-size:12px;border-radius:6px;padding:3px 9px}
+.row{padding:16px 0;border-top:1px solid #393d3e}
+.row:last-child{padding-bottom:0}.row strong{font-size:16px;margin-right:10px;overflow-wrap:anywhere}
+.row small{display:block;overflow-wrap:anywhere}.row>div:first-child{min-width:0;max-width:100%}
+.primary{background:#cefa55;color:#192010;border-color:#cefa55;font-weight:600}
+.warn{color:#ffbd97}input[type=checkbox]{accent-color:#cefa55;width:17px;height:17px;margin-right:7px;vertical-align:middle}
+form{max-width:390px}form input{display:block;width:100%;background:#191c1d;margin:4px 0 14px;padding:10px 12px}
+[hidden]{display:none!important}#msg{color:#cefa55;overflow-wrap:anywhere}#msg.error{color:#ffbd97}#empty{text-align:center;padding:38px 0;color:#aeb4af}
+@media(max-width:580px){main{padding:18px 14px}section,.card{padding:14px}nav{gap:4px}nav button{padding:6px 8px}header b{font-size:16px}header b span{margin-right:9px}}
+</style></head>
+<body><main>
+<header><b><span>ZERO.G</span>账号中心</b><div class="ops"><a href="/">返回工作台</a><button id="logout">退出登录</button></div></header>
+<h1 id="name">账号信息</h1><div class="muted" id="path"></div>
+<p id="msg" role="status"></p>
+<div id="admin" hidden>
+ <div class="line card"><div><h2>用户管理</h2><small>新账号须经管理员批准后才能登录。停用账号将保留其数据。</small></div>
+ <label><input type="checkbox" id="registration">允许注册</label></div>
+ <section><div class="line"><nav id="tabs"></nav><button id="refresh">刷新</button></div>
+ <div id="rows"></div></section>
+</div>
+<section><details id="password"><summary>修改我的密码</summary>
+<form><label>当前密码<input type="password" name="password" required autocomplete="current-password"></label>
+<label>新密码 · 至少 5 位<input name="newPassword" type="password" minlength="5" maxlength="200" required autocomplete="new-password"></label>
+<label>确认新密码<input type="password" name="again" required autocomplete="new-password"></label>
+<button class="primary">保存新密码</button></form></details></section>
+</main><script>
+const $=s=>document.querySelector(s)
+let me,db,filter='pending',working=false
+const labels={pending:'待审批',active:'已启用',disabled:'已停用',rejected:'已拒绝'}
+function tell(text,error=false){$('#msg').textContent=text;$('#msg').className=error?'error':''}
+function add(parent,tag,text,cls=''){
+ const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n
+}
+async function post(url,data){
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-ZG-Account':me.id},body:JSON.stringify(data)})
+ const result=await r.json()
+ if(!r.ok)throw Error(result.error||'请求失败')
+ return result
+}
+async function manage(data,notice=''){
+ if(working)return
+ working=true
+ for(const n of document.querySelectorAll('#admin button,#registration'))n.disabled=true
+ try{db=await post('/api/users',data);render();tell(notice)}
+ catch(e){tell(e.message,true);if(db)render()}
+ finally{working=false;for(const n of document.querySelectorAll('#admin button,#registration'))n.disabled=false}
+}
+function render(){
+ $('#registration').checked=db.registration
+ const tabs=$('#tabs'),list=$('#rows');tabs.replaceChildren();list.replaceChildren()
+ const by=state=>db.users.filter(u=>u.state===state)
+ for(const [key,label] of Object.entries(labels)){
+  const b=add(tabs,'button',label+' '+by(key).length)
+  b.setAttribute('aria-pressed',String(key===filter));b.onclick=()=>{filter=key;render()}
+ }
+ const users=by(filter).reverse()
+ if(!users.length)add(list,'div',filter==='pending'?'暂无待审批的注册申请':'暂无此类账号').id='empty'
+ for(const u of users){
+  const row=add(list,'div','','line row'),info=add(row,'div','')
+  add(info,'strong',u.user);add(info,'span',labels[u.state],'badge')
+  add(info,'small','申请时间　'+new Date(u.created).toLocaleString('zh-CN'))
+  if(u.directory)add(info,'small','nas-data/Users/'+u.directory+'/')
+  const ops=add(row,'div','','ops')
+  const action=(key,title,done,cls='primary')=>{
+   const b=add(ops,'button',title,cls)
+   b.onclick=()=>{if(['reject','disable'].includes(key)&&!confirm('确定'+title+'「'+u.user+'」？'))return
+    manage({action:key,id:u.id},'「'+u.user+'」'+done)}
+  }
+  if(u.state==='pending'){action('approve','批准注册','已批准，可登录。');action('reject','拒绝','已拒绝。','warn')}
+  if(u.state==='active')action('disable','停用账号','已停用。','warn')
+  if(u.state==='disabled')action('enable','重新启用','已启用。')
+ }
+}
+$('#registration').onchange=e=>manage({action:'registration',enabled:e.target.checked},e.target.checked?'已开放注册。':'已暂停注册。')
+$('#refresh').onclick=()=>manage({action:'list'})
+$('#logout').onclick=async()=>{await post('/api/account',{logout:true});try{localStorage.setItem('zg.login.changed',Date.now().toString())}catch{}location.replace('/')}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ const f=Object.fromEntries(new FormData(e.target))
+ if(f.newPassword!==f.again)return tell('两次输入的密码不一致。',true)
+ try{
+  await post('/api/account',{change:true,user:me.user,password:f.password,newPassword:f.newPassword})
+  e.target.reset();tell('密码已更新，其他设备需重新登录。')
+ }catch(err){tell(err.message,true)}
+}
+async function init(){
+ me=await fetch('/api/me',{cache:'no-store'}).then(r=>r.json())
+ if(!me.user)return location.replace('/')
+ const admin=me.role==='admin'
+ $('#name').textContent=me.user+(admin?' · 管理员':' · 成员')
+ $('#path').textContent='个人存储目录　nas-data/'+(admin?'':'Users/'+me.directory+'/')
+ $('#admin').hidden=!admin
+ $('#password').open=!admin
+ if(admin)await manage({action:'list'})
+}
+init().catch(e=>tell(e.message,true))
+</script></body></html>

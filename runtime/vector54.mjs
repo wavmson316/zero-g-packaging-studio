@@ -1,3 +1,5 @@
+import {dirname as dataParent} from 'node:path'
+const studioData=root=>process.env.ZERO_G_WEB==='1'?dataParent(process.env.OPENBOX3D_DATA_DIR):join(root,'Data')
 import {pathToFileURL} from 'node:url'
 import {vector58} from './brand58.mjs'
 import fs from 'node:fs'
@@ -15,7 +17,7 @@ const xml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const num=n=>{if(!Number.isFinite(n))throw Error('图层坐标无效');return n}
 export async function vector(doc,root,format,preview){
  const g=geometryOf(doc),[X,Y,R,B]=g.sbb,w=R-X,h=B-Y
- const dir=preview?null:join(root,'Data','Studio','Exports',new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,6))
+ const dir=preview?null:join(studioData(root),'Studio','Exports',new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,6))
  if(dir)fs.mkdirSync(dir,{recursive:true})
  let defs='<clipPath id="sheet"><path clip-rule="evenodd" d="'+xml(g.fillPath+' '+(g.holePath||''))+'"/></clipPath>',body='',count=0
  const fonts=new Set()
@@ -82,7 +84,7 @@ export async function vector(doc,root,format,preview){
   }
   const html=join(dir,'print.html')
   fs.writeFileSync(html,'<!doctype html><meta charset="utf-8"><style>'+css+'@page{size:'+w+'mm '+h+'mm;margin:0}body{margin:0}svg{display:block;width:100vw;height:100vh}</style>'+svg)
-  try{const res=await promisify(execFile)(edge,['--headless','--no-first-run','--disable-extensions','--disable-background-networking','--user-data-dir='+join(root,'Data','PrintProfile'),'--no-pdf-header-footer','--print-to-pdf='+join(dir,'Artwork.pdf'),pathToFileURL(html).href],{windowsHide:true,timeout:60000});const pdf=join(dir,'Artwork.pdf')
+  try{const res=await promisify(execFile)(edge,['--headless','--no-first-run','--disable-extensions','--disable-background-networking','--user-data-dir='+join(studioData(root),'PrintProfile'),'--no-pdf-header-footer','--print-to-pdf='+join(dir,'Artwork.pdf'),pathToFileURL(html).href],{windowsHide:true,timeout:60000});const pdf=join(dir,'Artwork.pdf')
    for(let n=0;n<200;n++){
     if(fs.existsSync(pdf)&&fs.readFileSync(pdf).subarray(-32).includes('%%EOF'))break
     await new Promise(r=>setTimeout(r,150))

@@ -1,7 +1,7 @@
 import {persistLiveDraft, readLiveDraft, clearLiveDraft} from '../live/drafts.js';
 
 const live = import.meta.env?.MODE === 'pages';
-export const storageScope = 'openbox3d:v2:' + (import.meta.env?.BASE_URL || '/') + ':';
+export const storageScope = (globalThis.zgStoragePrefix||'') + 'openbox3d:v2:' + (import.meta.env?.BASE_URL || '/') + ':';
 
 export const browserLibrary = live ? {
   persistDraft: persistLiveDraft,

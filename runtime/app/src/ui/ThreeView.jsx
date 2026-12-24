@@ -1,3 +1,4 @@
+import {hasMedia,dropMedia} from './mediaPlacement.js';
 import {t as tr, faceLabel, stockLabel, studioLabel, templateLabel} from './language.js';
 import { layerDomId } from '../design/identity.js';
 import {ReviewControls, initialReview} from './ReviewControls.jsx';
@@ -117,7 +118,13 @@ export function ThreeView({previewSlot,present}) {
     : motion?{...s,opening}:s;
   return (<div className={'preview-workspace'+(reviewing?' reviewing':'')}>
     {reviewing ? <ReviewControls s={s} shot={shot} update={setShot}/> : <MaterialInspector />}
-    <main className="preview-canvas" aria-label={tr('盒子三维预览','3D box preview')} onPointerDownCapture={startPick} onPointerUpCapture={finishPick} onPointerCancel={()=>{press.current=null;}}><BoxPreview onPresented={(layers,phase)=>present?.(layers,s.view,phase)} previewSlot={HOSTED_MODE?null:previewSlot} interactive reviewShot={reviewing?shot:null} s={reviewing||zeroStage==='original'?display:{...display,backgroundMode3d:'color',backgroundColor3d:zeroStage==='dark'?'#252629':'#eeeeec',showEnvironmentBackground:false,stage3d:'none'}} m={m} context={preview} fitFold={foldPlaying} engineRef={engRef} onFoldSurfaceReady={setFoldSurface} />
+    <main className="preview-canvas"
+      onDragOver={e=>{if(!reviewing&&hasMedia(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}}}
+      onDrop={e=>{
+        if(reviewing||!hasMedia(e))return
+        const hit=engRef.current?.ready&&pickArtwork(engRef.current,e,preview.g,s.layers)
+        dropMedia(e,hit?.panelId,hit?.sheetMm)
+      }} aria-label={tr('盒子三维预览','3D box preview')} onPointerDownCapture={startPick} onPointerUpCapture={finishPick} onPointerCancel={()=>{press.current=null;}}><BoxPreview onPresented={(layers,phase)=>present?.(layers,s.view,phase)} previewSlot={HOSTED_MODE?null:previewSlot} interactive reviewShot={reviewing?shot:null} s={reviewing||zeroStage==='original'?display:{...display,backgroundMode3d:'color',backgroundColor3d:zeroStage==='dark'?'#252629':'#eeeeec',showEnvironmentBackground:false,stage3d:'none'}} m={m} context={preview} fitFold={foldPlaying} engineRef={engRef} onFoldSurfaceReady={setFoldSurface} />
       {s.picked ? <div className="canvas-caption pick-caption">
         <span>{faceLabel(panelName(s.picked.panelId))} {s.picked.localMm?.map(n=>n.toFixed(1)).join(' × ')} mm</span>
         <select aria-label={tr('点选的面或图层','Picked face or layer')} value={s.picked.layerIds.indexOf(s.sel)}

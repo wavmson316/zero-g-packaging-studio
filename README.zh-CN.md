@@ -1,6 +1,6 @@
-# 零重力包装设计实验室 V6.5.1
+# 零重力包装设计实验室 · 网页版 6.5.6 / Windows 版 6.5.1
 
-[English](README.md) · **[下载 Windows 绿色版](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip)** · [观看 90 秒实机演示](https://wavmson316.github.io/zero-g-packaging-studio/index.html)
+[English](README.md) · **[下载 Windows 绿色版](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip)** · [观看 90 秒实机演示](https://wavmson316.github.io/zero-g-packaging-studio/index.html) · **[下载 Web 6.5.6 Docker 构建包](https://github.com/wavmson316/zero-g-packaging-studio/releases/tag/web-v6.5.6)**
 
 **从平面图稿到立体纸盒** — 用一份需求探索三套包装设计。在展开图上改字，折成纸盒看接缝，再给字标加烫银，交付前逐面排查出血风险。
 
@@ -73,6 +73,6 @@ OpenBox3D 与第三方组件分别遵循 [runtime/LICENSE](runtime/LICENSE) 和 
 
 Mac 用户无需安装 EXE。DX4600 Docker 部署说明见 [WEB-DEPLOY.md](WEB-DEPLOY.md)：浏览器访问 NAS 地址即可使用项目库、图层编辑、3D 折叠、材质预览和印前检查。
 
-[下载 Web 6.5.5 Docker 构建包](https://github.com/wavmson316/zero-g-packaging-studio/releases/tag/web-v6.5.5)。新建项目时，切换「盒型库」和「定制盒型」会保留窗口大小与搜索框位置。设计助手支持流式聊天，可在「设置 → 模型与中转站 → 语言模型」添加、命名并切换中转站。
+登录页支持申请账号，管理员在「用户管理」审批。每位成员独立保存项目、素材和 AI 配置。输入一次需求即可生成三份可编辑工程。支持图片和视频抽帧参考，可将素材拖到展开图或 3D 盒面。
 
 管理员可选配[电脑端 MCP 连接](WEB-DEPLOY.md#连接电脑上的-codex-或-workbuddy)，在 Codex 或 WorkBuddy 里绑定网页工程、导入图片和执行印前检查。

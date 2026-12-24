@@ -58,7 +58,7 @@ function Samples({onExample}) {
   return <section className="sample-shelf" aria-label={t('可编辑案例','Editable examples')}>
     <p><b>{t('可编辑案例','Try an example')}</b>　{product.live
       ? t('修改或保存时会在浏览器中建立副本。','Edit or save to make a copy in this browser.')
-      : t('打开时会在本机创建可编辑的副本。','Opening an example makes a local copy.')}　<button className="install-link" disabled={!!busy} onClick={()=>setClassic(!classic)}>
+      : window.zgAccount ? t('打开时会在个人项目库创建可编辑副本。','Open to create an editable copy in your library.') : t('打开时会在本机创建可编辑的副本。','Opening an example makes a local copy.')}　<button className="install-link" disabled={!!busy} onClick={()=>setClassic(!classic)}>
         {classic ? t('查看黑卡系列','Show black stock') : t('查看春涧等经典案例','Show classic examples')}
       </button></p>
     <div className="sample-choices">

@@ -524,7 +524,7 @@ window.zgText62=(id)=>{
   if(!profileFields.length)profileFields.push(newProfile())
   switchProfile(cfg.activeProvider)
  }
- profileName.oninput=()=>{profileSelect.selectedOptions[0].textContent=profileName.value.trim()||'未命名中转站'}
+ profileName.oninput=()=>{if(profileSelect.selectedOptions[0])profileSelect.selectedOptions[0].textContent=profileName.value.trim()||'未命名中转站'}
  profileSelect.onchange=()=>{rememberProfile();switchProfile(profileSelect.value)}
  button(profilesBox,'添加中转站',()=>{
   if(profileFields.length>=24)return show('最多可添加 24 个中转站。')
@@ -1214,7 +1214,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   brief.placeholder=batch?'例如，MOSS 绿茶，面向北美家庭，英文反插盒 80 × 40 × 120 mm，保留品牌和 Green Tea 品名。':art?'例如，保留商品外形，把场景改成傍晚的海边，使用丝网印刷质感。':edit?'例如，把标题改成 MOSS TEA，其他内容不变。':'输入商品、尺寸、文字和风格…'
 
-  go.textContent=busy?'处理中…':batch?'生成需求书':art?'重绘并另存':edit?'提交修改':'快速生成'
+  go.textContent=busy?'处理中…':batch?'生成三案':art?'重绘并另存':edit?'提交修改':'快速生成'
 
   mode.disabled=brief.disabled=pick.disabled=busy||uploading
 
@@ -1224,7 +1224,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   test.disabled=busy||!provider.value
 
-  go.disabled=busy||uploading||!brief.value.trim()||(art?!cfg.image.saved&&!support.Codex:!provider.value)||!!payload
+  go.disabled=busy||uploading||(!brief.value.trim()&&!(mode.value==='smart'&&media.length))||(art?!cfg.image.saved&&!support.Codex:!provider.value)||!!payload
 
   go.hidden=!!payload;brief.readOnly=!!payload
 
@@ -1490,7 +1490,14 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
    const card=node('section','',result)
 
-   const img=node('img','',card);img.src=item.image;img.alt='跨面插画'
+   const img=node('img','',card);img.alt=item.idea||'跨面插画'
+   if(item.image)img.src=item.image
+   if(item.quickThree&&window.designThumbnail){
+    img.dataset.project=item.id
+    window.designThumbnail(item.id,item.revision).then(data=>{
+     if(data?.src){img.src=data.src;for(const thumb of thumbs65.querySelectorAll('img'))if(thumb.dataset.project===item.id)thumb.src=data.src}
+    }).catch(()=>{img.alt='打开工程查看设计'})
+   }
 
    node('b',item.name,card)
 
@@ -1506,9 +1513,10 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
    node('small',item.layers+' 个图层',card)
 
-   button(card,'Blender · Cycles 渲染',()=>begin('cycles',{projectId:item.id}))
-
-   exportButtons(card,item.id)
+   if(!window.studioBridge){
+    button(card,'Blender · Cycles 渲染',()=>begin('cycles',{projectId:item.id}))
+    exportButtons(card,item.id)
+   }
 
    if(item.review){
 
@@ -1541,6 +1549,9 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  }
 
+ const media=[]
+ let mediaProject=null,clearReferences=()=>{}
+ const visualMode=op=>!!window.studioBridge&&['smart','edit','create'].includes(op)
  let streamedText=''
  const begin=(action,extra={})=>{
 
@@ -1551,6 +1562,10 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
   if(action==='brief'||action==='redraw')req.photos=photos
 
   if(action==='brief')req.references=references
+  if(action==='three'){
+   Object.assign(req,{photos,references,generateArt:!!cfg.image.saved&&useIllustrations.checked})
+   steps65.hidden=true;timeline65.replaceChildren();cards([]);history.replaceChildren();drawDraft(null)
+  }
 
   if(action==='confirm'&&req.director){
 
@@ -1566,13 +1581,22 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   if(['brief','resume','history'].includes(action)){cards([]);history.replaceChildren();drawDraft(null)}
 
+  if(visualMode(action)&&media.length&&!req.assetId){
+   if(mediaProject!==pid()){clearReferences();update();return show('工程已切换，请重新添加参考。',true)}
+   if(cfg.vision?.enabled===false&&provider.value==='API')return show('请在「设置 → 模型与中转站 → 图片识别」中启用识图。',true)
+   req.prompt||='请分析这些参考画面的配色、构图与包装设计风格。'
+  }
   if(JSON.stringify(req).length>29900)return show('需求书过长，请精简后提交。',true)
 
   find('#cycles-preview').hidden=true
 
   if(['brief','history','create','edit','smart','redraw','test'].includes(action)){steps65.hidden=true;timeline65.replaceChildren()}
 
-  streamedText='';busy=true;last=req;if(['confirm','edit','smart','create','redraw'].includes(action))brief.value='';open.hidden=true;update()
+  streamedText='';busy=true;last=req;
+  if(visualMode(action)&&media.length&&!req.assetId){
+   req.visualRefs=media.map(({type,frames})=>({type,frames}))
+  }
+  if(['three','confirm','edit','smart','create','redraw'].includes(action))brief.value='';open.hidden=true;update()
 
   show(action==='cycles'?'正在准备 Blender 渲染…':action==='vectorExport'?'导出已保存的图稿，Illustrator 首次启动可能需要一分钟…':action==='test'?'正在测试连接…':action==='brief'?'正在分析产品与三套艺术方向…':'正在处理，请保持工作台打开…')
 
@@ -1596,7 +1620,10 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  find('#restart').onclick=clear
 
- find('#archive').onclick=()=>window.studioDesktop('archive')
+ find('#archive').onclick=()=>window.openDesignMedia?openCenter():window.studioDesktop('archive')
+ function openCenter(prompt){
+  sheet65.close();dialog.close();window.openDesignMedia({back:true,prompt})
+ }
 
  find('#past').onclick=()=>begin('history')
 
@@ -1604,12 +1631,14 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  find('form').onsubmit=e=>{e.preventDefault();if(go.disabled)return
   if(/^生成素材[：: ]/.test(brief.value)){
+   if(media.length&&visualMode(mode.value))return show('「生成素材」仅接受文字。参考文件已保留，可先让助手分析，或使用重绘插画。',true)
    artPrompt.value=brief.value.replace(/^生成素材[：: ]+/,'')
+   if(window.openDesignMedia)return openCenter(artPrompt.value)
    sheetOpen65('library')
    artRequest('generate')
    return
   }
-  begin(mode.value==='studio'?'brief':mode.value)}
+  begin(mode.value==='studio'?(window.studioBridge?'three':'brief'):mode.value)}
 
  open.onclick=()=>navigate(target)
 
@@ -1779,15 +1808,23 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   busy=false
 
+  if(last?.visualRefs){
+   if(!r.error)clearReferences()
+   delete last.visualRefs
+  }
   if(last?.action==='test')states[last.provider]=r.error||'已通过对话测试'
 
   if(r.preview){const img=find('#cycles-preview');img.src='data:image/jpeg;base64,'+r.preview;img.hidden=false;requestAnimationFrame(()=>img.scrollIntoView({block:'nearest'}))}
 
+  if(r.draft&&window.studioBridge){
+   mode.value='studio';brief.value=r.prompt||'';photos=r.photos||[];references=r.references||[];photoList();styleList()
+   show('已恢复原需求，直接发送即可生成三案。');update();return
+  }
   if(r.draft){if(r.prompt)brief.value=r.prompt;drawDraft(r.draft);photos=r.photos||[];references=r.references||[];styleList();photoList()}
 
   if(r.jobs){if(r.jobs.length)sheetOpen65('history');
 
-   for(const item of r.jobs)button(history,item.product+'  ·  '+item.date.slice(0,10)+'  ·  '+(!item.approved?'查看需求书':item.count===3?'查看三案':'继续生成 '+item.count+'/3'),()=>begin('resume',{id:item.id}))
+   for(const item of r.jobs)button(history,item.product+'  ·  '+item.date.slice(0,10)+'  ·  '+(!item.approved?'恢复需求':item.count===3?'查看三案':'继续生成 '+item.count+'/3'),()=>{sheet65.close();begin('resume',{id:item.id})})
 
   }
 
@@ -1810,7 +1847,8 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   update()
 
-  if(r.draft||r.results||r.jobs)requestAnimationFrame(()=>status.scrollIntoView({block:'start'}))
+  if(r.results?.[0]?.quickThree)requestAnimationFrame(()=>thumbs65.scrollIntoView({block:'nearest'}))
+  else if(r.draft||r.results||r.jobs)requestAnimationFrame(()=>status.scrollIntoView({block:'start'}))
 
  })
 
@@ -1856,9 +1894,10 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  const prefs=find('#go-settings60'),close=find('#dismiss'),past=find('#past'),archive=find('#archive')
 
- icon(prefs,'gear','设置');icon(close,'x','关闭 · Ctrl J');icon(past,'history','历史任务');icon(archive,'folder','方案目录')
+ icon(prefs,'gear','设置');icon(close,'x','关闭 · Ctrl J');icon(past,'history','历史任务');icon(archive,'folder',window.studioBridge?'设计素材中心':'方案目录');if(window.studioBridge)head.insertBefore(archive,close)
 
  head.append(prefs,close)
+ if(window.studioBridge){head.insertBefore(past,prefs)}
 
  const intro=node('section','',form);intro.id='intro63'
 
@@ -1870,7 +1909,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  const opts=[
 
- ['三案设计','从什么产品开始？','描述产品、尺寸和风格，确认需求书后生成三套设计。',['复古蓝莓礼盒','极简茶叶包装']],
+ ['三案设计','从什么产品开始？','描述产品、尺寸和风格，发送后直接生成三份可编辑的设计。',['复古蓝莓礼盒','极简茶叶包装']],
 
  ['快速新建','想做一款什么包装？','告诉我盒型、尺寸和文案，我会创建一份可编辑的工程。',['新建反插盒','设计咖啡纸盒']],
 
@@ -1884,7 +1923,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  ;[...mode.options].forEach((o,j)=>o.textContent=opts[j][0])
 
- const attach=button(foot,'',()=>{sheetOpen65('assets');if(!assets.hidden)form.scrollTop=0})
+ const attach=button(foot,'',()=>{if(visualMode(mode.value)){visualInput.click();return}sheetOpen65('assets');if(!assets.hidden)form.scrollTop=0})
 
  icon(attach,'paper','产品照片与风格参考')
 
@@ -1905,6 +1944,115 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
  const oldLabels=[brief.closest('label'),provider.closest('label'),mode.closest('label')]
 
  dock.prepend(brief);row.append(provider,mode,attach,go)
+ const visualInput=node('input','',dock)
+ visualInput.type='file';visualInput.id='reference-files';visualInput.hidden=true;visualInput.multiple=true
+ visualInput.accept='image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,.mov,.m4v'
+ const strip=node('div','',dock);strip.id='reference-strip'
+ const refHint=node('small','',dock);refHint.id='reference-hint';refHint.setAttribute('role','status')
+ dock.prepend(strip,refHint)
+ node('style',`
+ #studio-ai #reference-strip{display:flex;gap:6px;overflow-x:auto;padding:2px 0}
+ #studio-ai #reference-strip:empty,#studio-ai #reference-hint:empty{display:none}
+ #studio-ai #reference-hint{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin:3px 0 7px}
+ #studio-ai #reference-hint[data-error=true]{color:#e39e60}
+ #studio-ai #reference-strip figure{flex:none;display:flex;position:relative;gap:2px;margin:0}
+ #studio-ai #reference-strip img{height:51px;width:55px;object-fit:cover;border-radius:6px}
+ #studio-ai #reference-strip figure.video img{width:39px}
+ html body #studio-ai[open] #reference-strip button{position:absolute;right:1px;top:1px;width:21px;height:21px;min-height:0;padding:0;border:1px solid #fff5;border-radius:50%;line-height:17px;background:#141615db;color:white}
+ html body #studio-ai[open] #row63 #attach-reference{display:inline-flex;flex:none;gap:4px;width:auto;padding:0 6px;align-items:center;font-size:13px;border:1px solid var(--hairline);border-radius:8px}
+ html body #studio-ai[open] #dock63[data-drag]{outline:1px dashed var(--hot)}
+ `,dialog)
+ attach.id='attach-reference'
+ node('span','参考',attach)
+ row.prepend(attach)
+ const hintText=(s,error=false)=>{refHint.textContent=s;refHint.dataset.error=String(error)}
+ function paintReferences(){
+  strip.replaceChildren()
+  for(const item of media){
+   const tile=node('figure','',strip);tile.className=item.type;tile.title=item.name
+   for(const frame of item.frames){const img=node('img','',tile);img.src=frame;img.alt=item.type==='video'?'视频参考帧':'参考图'}
+   const remove=button(tile,'×',()=>{
+    if(busy||uploading)return
+    media.splice(media.indexOf(item),1);paintReferences();update()
+   })
+   remove.setAttribute('aria-label','移除 '+item.name)
+  }
+  hintText(media.length?(media.some(f=>f.type==='video')?'每段视频只发 4 帧，不含音频。':'')+'仅本轮发送给识图模型。':'')
+ }
+ clearReferences=()=>{media.length=0;paintReferences()}
+ const capture=(source,w,h,maxEdge)=>{
+  if(!w||!h)throw Error('无法读取画面，请换用其他文件。')
+  const scale=Math.min(1,maxEdge/Math.max(w,h))
+  const canvas=document.createElement('canvas')
+  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale))
+  const ctx=canvas.getContext('2d',{alpha:false})
+  ctx.fillStyle='#b9b9b9';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(source,0,0,canvas.width,canvas.height)
+  let result=canvas.toDataURL('image/jpeg',.88)
+  if(result.length>2400000)result=canvas.toDataURL('image/jpeg',.68)
+  if(!result.startsWith('data:image/jpeg;base64,')||result.length>2400000)throw Error('画面过大，请缩小后添加。')
+  return result
+ }
+ async function framesOf(file,video){
+  if(!video){
+   if(file.size>32*1024*1024)throw Error('图片请控制在 32 MB 以内。')
+   const bitmap=await createImageBitmap(file)
+   try{return [capture(bitmap,bitmap.width,bitmap.height,1600)]}finally{bitmap.close()}
+  }
+  const v=document.createElement('video'),url=URL.createObjectURL(file)
+  v.preload='auto';v.muted=true;v.playsInline=true
+  const wait=(name,start)=>new Promise((resolve,reject)=>{
+   const finish=err=>{clearTimeout(timer);v.removeEventListener(name,ok);v.removeEventListener('error',bad);err?reject(err):resolve()}
+   const ok=()=>finish(),bad=()=>finish(Error('无法解码视频，请使用浏览器可播放的 MP4（H.264）或 WebM。'))
+   const timer=setTimeout(bad,15000)
+   v.addEventListener(name,ok);v.addEventListener('error',bad)
+   try{start()}catch{bad()}
+  })
+  try{
+   await wait('loadeddata',()=>{v.src=url})
+   if(!Number.isFinite(v.duration)||v.duration<=0)throw Error('无法读取视频时长，请换用普通 MP4。')
+   const frames=[]
+   for(const ratio of [.1,.3667,.6333,.9]){
+    await wait('seeked',()=>{v.currentTime=v.duration*ratio})
+    frames.push(capture(v,v.videoWidth,v.videoHeight,1024))
+   }
+   return frames
+  }finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}
+ }
+ async function addReferences(files){
+  if(busy||uploading||payload||!visualMode(mode.value)||!files.length)return
+  uploading=true;update()
+  const project=pid()
+  try{
+   const pending=[]
+   let count=media.reduce((n,f)=>n+f.frames.length,0)
+   if(files.length+media.length>6)throw Error('每轮最多添加 6 个参考文件。')
+   for(const file of files){
+    const video=file.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(file.name)
+    if(!video&&!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('请选择 JPG、PNG、WebP 图片或浏览器可播放的视频。')
+    count+=video?4:1
+    if(count>8)throw Error('每轮最多 8 张画面，每段视频占 4 张。')
+    hintText(video?'正在本机提取视频画面…':'正在准备参考图…')
+    pending.push({name:file.name,type:video?'video':'image',frames:await framesOf(file,video)})
+   }
+   if(project!==pid())throw Error('工程已切换，请重新添加参考。')
+   media.push(...pending);mediaProject=project;paintReferences()
+  }catch(e){hintText(e.name==='InvalidStateError'?'无法解码图片，请重新选择。':e.message,true)}
+  finally{uploading=false;update();if(dialog.open)brief.focus()}
+ }
+ visualInput.onchange=()=>{const files=[...visualInput.files];visualInput.value='';addReferences(files)}
+ dialog.addEventListener('paste',e=>{
+  if(!visualMode(mode.value)||sheet65.open||!e.clipboardData?.files.length)return
+  e.preventDefault();e.stopPropagation();addReferences([...e.clipboardData.files])
+ },true)
+ for(const name of ['dragover','drop'])dialog.addEventListener(name,e=>{
+  if(!visualMode(mode.value)||sheet65.open||!e.dataTransfer?.types.includes('Files'))return
+  e.preventDefault();e.stopPropagation()
+  if(name==='dragover')dock.dataset.drag='1'
+  else{delete dock.dataset.drag;addReferences([...e.dataTransfer.files])}
+ },true)
+ dialog.addEventListener('dragleave',e=>{if(!dialog.contains(e.relatedTarget))delete dock.dataset.drag})
+
 
  oldLabels.forEach(x=>x.remove())
 
@@ -1918,7 +2066,13 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  const info=node('details','',tools);node('summary','模型与数据说明',info);info.append(notice)
 
- const sendLabel=()=>{const label=go.textContent;if(label)icon(go,'up',label)}
+ const sendLabel=()=>{
+  const label=go.textContent
+  if(label)icon(go,'up',label)
+  if(mode.value==='studio'&&window.studioBridge&&!busy){
+   go.textContent='生成三案';go.style.cssText='width:auto;border-radius:12px;padding:0 10px;font-size:13px'
+  }else go.style.cssText=''
+ }
 
  let prev=''
 
@@ -1930,7 +2084,14 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   const ready=!!payload;attach.style.color=(photos.length||references.length)?'var(--zg-accent)':''
 
-  dock.hidden=ready;attach.hidden=!['studio','redraw'].includes(op)
+  dock.hidden=ready;attach.hidden=!visualMode(op)&&!['studio','redraw'].includes(op);attach.disabled=busy||uploading
+  const visual=visualMode(op)
+  strip.hidden=refHint.hidden=!visual
+  if(media.length&&mediaProject!==pid())clearReferences()
+  attach.title=visual?'添加参考图片或视频 · 支持拖放和粘贴图片':'产品照片与风格参考'
+  attach.setAttribute('aria-label',attach.title)
+  if(visual&&media.length)attach.style.color='var(--zg-accent)'
+  for(const b of strip.querySelectorAll('button'))b.disabled=busy||uploading
 
   if(attach.hidden||ready)assets.hidden=true
 
@@ -2278,6 +2439,10 @@ function phase65(text){
 
 const feed65=node('section','',box);feed65.id='feed65'
 
+const threeOptions=node('label','',box);threeOptions.id='three-options'
+const useIllustrations=node('input','',threeOptions);useIllustrations.type='checkbox';useIllustrations.checked=true
+const threeTip=node('span','',threeOptions)
+box.before(threeOptions)
 const question65=node('section','',feed65),meta65=node('strong','',question65),details65=node('p','',question65)
 
 const routes65=node('div','',question65);routes65.id='routes65'
@@ -2292,15 +2457,15 @@ new MutationObserver(()=>{
 
  for(const [i,im] of [...result.querySelectorAll('img')].entries()){
 
-  const b=button(thumbs65,'',()=>{sheetOpen65('results');im.scrollIntoView({block:'center'})})
+  const b=button(thumbs65,'',()=>{if(im.dataset.project)return navigate('/?project='+encodeURIComponent(im.dataset.project)+'&view=design');sheetOpen65('results');im.scrollIntoView({block:'center'})})
 
-  b.title='查看方案 '+'ABC'[i];b.append(im.cloneNode());node('span','ABC'[i]||'SKU',b)
+  b.title='查看方案 '+'ABC'[i];b.append(im.cloneNode());node('span',('ABC'[i]||'SKU')+(im.dataset.project?' · '+im.alt:''),b)
 
  }
 
 }).observe(result,{childList:true})
 
-const gallery65=button(feed65,'查看方案与工程',()=>sheetOpen65('results'))
+const gallery65=button(feed65,'对比方案与 3D 预览',()=>sheetOpen65('results'))
 
 const recover65=node('div','',dialog);recover65.id='recover65';status.after(recover65)
 
@@ -2312,6 +2477,9 @@ const sent65=node('p','',dialog);sent65.id='sent65';status.before(sent65)
 
 function compact65(){
 
+ threeOptions.hidden=!window.studioBridge||mode.value!=='studio'||busy||!!payload||!!result.childElementCount&&!brief.value.trim()
+ useIllustrations.hidden=!cfg.image.saved
+ threeTip.textContent=cfg.image.saved?'为每案生成插画（最多 3 次生图，可能计费）':'生成三份可编辑图文方案。可在设置中配置生图模型。'
  question65.hidden=!payload||busy;gallery65.hidden=!result.childElementCount
 
  if(payload){
@@ -2346,7 +2514,7 @@ function compact65(){
 
  again65.hidden=!job||!['confirm','resume'].includes(last?.action)
 
- sent65.hidden=!['brief','confirm','create'].includes(last?.action)||!last.prompt
+ sent65.hidden=!['three','brief','confirm','create'].includes(last?.action)||!last.prompt
 
  sent65.textContent=sent65.hidden?'':last.prompt
 
@@ -2362,7 +2530,7 @@ function compact65(){
 
   brief.disabled=uploading
 
- }else brief.placeholder=placeholder65
+ }else brief.placeholder=mode.value==='studio'?'例如，设计一款青柠汽水包装，清爽、年轻，给我三个方向。':placeholder65
 
  if(payload)submit.textContent='确认并生成三案'
 
@@ -2408,6 +2576,10 @@ html body #studio-ai[open] #sheet65 :is(#relay-settings,#blender-settings):not([
 
 #studio-ai #steps65 li{padding-left:3px;margin-bottom:6px}
 
+#studio-ai #three-options{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;padding:6px 3px}
+#studio-ai #three-options input{width:15px;height:15px}
+#studio-ai #thumbs65 button:has(img[data-project]){min-width:0;white-space:normal;overflow-wrap:anywhere;align-content:start}
+#studio-ai #thumbs65 img[data-project]{height:125px;min-width:0}
 #studio-ai #thumbs65{display:flex;gap:8px;margin:10px 0}
 
 #studio-ai #thumbs65:empty{display:none}
@@ -2534,9 +2706,16 @@ function artRequest(op,id,factor){
  begin('materials',{op,id,factor,transparent:op==='generate'&&transparent.checked,prompt:artPrompt.value.trim()})
 }
 gridArt.before(button(library,'生成素材',()=>artRequest('generate')))
-const libraryButton=button(find('header'),'素材',()=>{sheetOpen65('library');artRequest('list')})
+const libraryButton=button(find('header'),'素材',()=>{if(window.openDesignMedia)return openCenter();sheetOpen65('library');artRequest('list')})
 find('#dismiss').before(libraryButton)
-libraryButton.title='AI 素材库'
+libraryButton.title='设计素材中心'
+if(window.studioBridge){
+ archive.append(document.createTextNode('素材'))
+ archive.classList.remove('ic63')
+ archive.style.cssText='display:flex;align-items:center;gap:5px;font-size:13px;padding:4px 8px;min-height:30px'
+ libraryButton.hidden=true
+ find('#dismiss').before(archive)
+}
 libraryButton.style.cssText='font-size:13px;padding:4px 7px;min-height:28px'
 function showAssets(data){
  if(!data.items){artRequest('list');return}

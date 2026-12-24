@@ -32,7 +32,7 @@ export function useAgentWorkspace({ enabled, page, projectId, projectName, store
   useEffect(() => {
     if (!enabled) return;
     let active = true, timer, bound = null, busy = false, nextPoll = false;
-    const storageKey = 'box3d.recent-change';
+    const storageKey = (window.zgStoragePrefix||'')+'box3d.recent-change';
     let events, recorded;
     function watch() {
       if (HOSTED_MODE || !projectId || page!=='workspace' || !window.EventSource || !active) return;

@@ -1,6 +1,6 @@
-# ZeroG Packaging Studio V6.5.1
+# ZeroG Packaging Studio · Web 6.5.6 / Windows 6.5.1
 
-[简体中文](README.zh-CN.md) · **[Download for Windows](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip)** · [Watch the 90-second tour](https://wavmson316.github.io/zero-g-packaging-studio/en.html)
+[简体中文](README.zh-CN.md) · **[Download for Windows](https://github.com/wavmson316/zero-g-packaging-studio/releases/download/v6.5.1/ZeroG-Studio-V6.5.1-Windows-x64.zip)** · [Watch the 90-second tour](https://wavmson316.github.io/zero-g-packaging-studio/en.html) · **[Download Web 6.5.6 for Docker](https://github.com/wavmson316/zero-g-packaging-studio/releases/tag/web-v6.5.6)**
 
 **From flat artwork to a folded carton** — Explore three directions from a single brief. Edit the type, fold the carton, check the seams and preview foil before reviewing bleed panel by panel.
 
@@ -73,6 +73,6 @@ Starting with 6.5.1, the studio checks GitHub's latest stable release on launch 
 
 Mac users do not need the Windows EXE. See [WEB-DEPLOY.md](WEB-DEPLOY.md) to run the browser edition on a DX4600 Docker host for project library, layer editing, 3D folding, materials and preflight.
 
-[Download the Web 6.5.5 Docker build package](https://github.com/wavmson316/zero-g-packaging-studio/releases/tag/web-v6.5.5). The new project dialog keeps its size and search field in place when switching between the box library and custom designs. The assistant streams chat replies and lets you name and switch between language model providers.
+Members can request an account from the login screen. Once approved, each member gets a separate workspace for projects, artwork and AI settings. Generate three editable designs from one brief, attach images or video frames for reference, and drag artwork onto a flat or folded carton.
 
 Administrators can enable [desktop MCP access](WEB-DEPLOY.md#desktop-mcp-clients) for project edits, artwork import and preflight checks.

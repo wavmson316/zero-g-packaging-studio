@@ -42,7 +42,15 @@ export function compose(d,c,i,geo,img,root,layout){
   add(p,u,v,{kind:'text',name:p+' / '+text,content:text,font,weight,color,size:+size.toFixed(3)})
  }
  for(const p of wrap?Object.keys(P):surfaces.map(p=>p.panelId))rect(p,.5,.5,1,1,bg)
- if(wrap){
+ if(!img){
+  const [x,y,w,h]=[[.08,.53,.84,.40],[.08,.06,.84,.42],[.61,.12,.34,.76]][i]
+  const valid=(c.marks||[]).filter(m=>Array.isArray(m)&&m.length===5&&m.every(Number.isFinite)&&m[2]>0&&m[3]>0)
+  const marks=valid.length?valid:[[.5,.5,.92,.78,2],[.5,.5,.58,.86,1],[.5,.5,.21,1,0]]
+  for(const [u,v,r,t,k] of marks){
+   const a=Math.min(1,r),b=Math.min(1,t)
+   rect(face,x+w*Math.max(a/2,Math.min(1-a/2,u)),y+h*Math.max(b/2,Math.min(1-b/2,v)),w*a,h*b,c.palette[k]||accent,'图形')
+  }
+ }else if(wrap){
  const [x,y]=P[left].bounds,[,,X,Y]=P[right].bounds
  const [w,h]=drawer?[Y-y,X-x]:[X-x,Y-y]
  const crop=cropArt(w,h,img)

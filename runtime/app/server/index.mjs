@@ -83,6 +83,10 @@ try {
     const origin = `http://127.0.0.1:${httpServer.address().port}`;
     await agentDiscovery.publish(origin);
     published = true;
+    if (process.send) process.once('disconnect',()=>process.emit('SIGTERM'));
+    if (process.env.ZERO_G_MEMBER_PROCESS && process.send) {
+      process.send({port:httpServer.address().port});
+    }
     if (process.env.ZERO_G_WEB==='1' && process.env.ZERO_G_CONTAINER_MCP==='1' && process.platform==='linux') {
       stopMcp = await (await import('./container-mcp.mjs')).startContainerMcp();
     }
@@ -96,6 +100,9 @@ try {
   const closed = new Promise(resolve => httpServer.close(resolve));
   httpServer.closeAllConnections();
   try {
+    if (process.env.ZERO_G_WEB==='1' && !process.env.ZERO_G_MEMBER_PROCESS) {
+      await (await import('./user-workspaces.mjs')).closeWorkspaces();
+    }
     await stopMcp?.();
     await vite?.close();
     if (published) await agentDiscovery.remove();
