@@ -9,11 +9,11 @@ export const selectSt = { ...inputSt, fontFamily: 'inherit' };
 export const btnSt = { padding: 'var(--control-padding)', borderRadius: 'var(--control-radius)', border: "1px solid var(--hairline)", background: 'var(--surface)', cursor: 'pointer', fontSize: 13, color: "var(--ink)", whiteSpace: 'nowrap' };
 
 export function ST({ children, style }) {
-  return <div style={{ fontSize: 12, letterSpacing: '0.18em', color: C.mut, fontWeight: 700, marginBottom: 9, ...style }}>{children}</div>;
+  return <div className="tool-heading" style={{ fontSize: 12, letterSpacing: '0.18em', color: C.mut, fontWeight: 700, marginBottom: 9, ...style }}>{children}</div>;
 }
 
 export function Block({ children, style }) {
-  return <div style={{ padding: 14, borderBottom: "1px solid var(--hairline)", ...style }}>{children}</div>;
+  return <div className="tool-section" style={{ padding: 14, borderBottom: "1px solid var(--hairline)", ...style }}>{children}</div>;
 }
 
 export function Toggle({ on, onClick, label = '切换', disabled = false }) {
@@ -26,7 +26,7 @@ export function Toggle({ on, onClick, label = '切换', disabled = false }) {
 
 export function ToggleRow({ label, on, onClick }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0' }}>
+    <div className="tool-toggle" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0' }}>
       <span style={{ fontSize: 'var(--control-font-size)', color: "var(--ink)" }}>{label}</span>
       <Toggle on={on} onClick={onClick} label={label} />
     </div>

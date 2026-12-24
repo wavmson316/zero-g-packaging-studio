@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import path from 'node:path'
-const dir=fileURLToPath(new URL('../Data/Materials/',import.meta.url))
+const dir=process.env.ZERO_G_WEB==='1'&&process.env.OPENBOX3D_DATA_DIR?path.join(path.dirname(process.env.OPENBOX3D_DATA_DIR),'Materials'):fileURLToPath(new URL('../Data/Materials/',import.meta.url))
 function file(id,ext='.png'){
  if(!/^[a-f0-9-]{36}$/.test(id))throw Error('素材编号无效')
  return path.join(dir,id+ext)

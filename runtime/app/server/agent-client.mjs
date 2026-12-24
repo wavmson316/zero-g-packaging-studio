@@ -13,7 +13,7 @@ import {sceneOptions} from './agent/lighting.mjs';
 import { catalog, createDesign, editDesign, inspectProject } from '../src/agent/design.js';
 import { AGENT_VERSION } from '../src/agent/version.js';
 export { AGENT_VERSION };
-export async function connectAgent({ directory = DATA_DIR, pluginVersion } = {}) {
+export async function connectAgent({ directory = DATA_DIR, pluginVersion, browserOrigin } = {}) {
   const descriptor = JSON.parse(await fs.readFile(path.join(directory, '.service.json'), 'utf8').catch(error => {
     if (error.code === 'ENOENT') throw Error('当前数据目录没有服务。先运行 npm start，再重试；独立数据目录需设置 OPENBOX3D_DATA_DIR。');
     throw error;
@@ -36,7 +36,7 @@ export async function connectAgent({ directory = DATA_DIR, pluginVersion } = {})
   const fields = [...Object.keys(expected),'instanceId','pid'];
   if (!descriptor.instanceId || fields.some(key=>identity[key]!==descriptor[key]))
     throw Error('服务身份不匹配，请重启当前项目服务后重试');
-  return createAgentClient({ directory, origin, request, pluginVersion, identity });
+  return createAgentClient({ directory, origin:browserOrigin || origin, request, pluginVersion, identity });
 }
 
 export function createAgentClient({ directory, origin, request, pluginVersion, identity = libraryIdentity(directory) }) {

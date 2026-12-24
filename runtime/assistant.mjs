@@ -96,6 +96,17 @@ async function model(provider,prompt,options={}){
  return asset.path
 }
 const recentChat=req=>JSON.stringify(Array.isArray(req.previous)?req.previous.slice(-5):[]).slice(-6000)
+async function streamedReply(provider,req,decision){
+ if(provider!=='API')return String(decision.message||'你可以继续告诉我想聊什么，或直接说希望我修改哪部分。').slice(0,4000)
+ const previous=recentChat(req)
+ const prompt=`You are a helpful Chinese packaging design assistant. Reply naturally to the user in plain text, with no JSON, no markdown headings and no claims that you changed the project. Use the recent conversation and the routing decision. Keep it concise but useful.
+Recent conversation: ${previous}
+Routing decision: ${decision.type}
+User: ${req.prompt}`
+ let text=''
+ try{text=await model(provider,prompt,{raw:true,onChunk:delta=>send({delta})})}catch{throw Error('回复流式输出失败，请重试。')}
+ return String(text||'').trim().slice(0,4000)
+}
 export async function routeSmart(provider,req,ask=model){
  const previous=recentChat(req)
  const decision=await ask(provider,`You are the natural-language front desk for a packaging design assistant. Use the recent conversation to understand short follow-ups such as “好”, “就这样改”, or “再大一点”.
@@ -120,7 +131,8 @@ export function studioTaskFor(sessionId,currentTaskId=''){
  if(currentTaskId&&!currentTaskId.startsWith('studio-'))throw Error('工作台已绑定其他任务，请先在网页解除绑定，或切回对应 AI 任务。')
  return currentTaskId||'studio-'+sessionId
 }
-function invoke(provider,prompt,{images=[],illustration=false}={}){
+function invoke(provider,prompt,options={}){
+ const {images=[],illustration=false,onChunk=null,raw=false}=options
 
  if(canceled)throw Error('任务已停止。')
 
@@ -132,7 +144,7 @@ function invoke(provider,prompt,{images=[],illustration=false}={}){
 
   if(!available.Codex)throw Error('未配置生图接口且没有检测到 Codex CLI。')
 
- }else if(provider==='API')return relay('chat',prompt,images,choice64.provider==='API'?choice64.id:'')
+ }else if(provider==='API')return relay('chat',prompt,images,choice64.provider==='API'?choice64.id:'',options.onChunk,options.raw)
 
  if(images.length&&['DSH','WorkBuddy'].includes(provider)){
 
@@ -316,7 +328,7 @@ async function run(req){
   send({phase:'正在理解你的意思…'})
 
   const decision=await routeSmart(provider,req)
-  if(decision.type==='reply')return {message:decision.message,smartType:'reply'}
+  if(decision.type==='reply')return {message:await streamedReply(provider,req,decision),smartType:'reply'}
 
   req.action=decision.type
 

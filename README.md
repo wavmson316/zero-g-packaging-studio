@@ -72,3 +72,7 @@ Starting with 6.5.1, the studio checks GitHub's latest stable release on launch 
 ## Mac and NAS Web edition
 
 Mac users do not need the Windows EXE. See [WEB-DEPLOY.md](WEB-DEPLOY.md) to run the browser edition on a DX4600 Docker host for project library, layer editing, 3D folding, materials and preflight.
+
+[Download the Web 6.5.5 Docker build package](https://github.com/wavmson316/zero-g-packaging-studio/releases/tag/web-v6.5.5). The new project dialog keeps its size and search field in place when switching between the box library and custom designs. The assistant streams chat replies and lets you name and switch between language model providers.
+
+Administrators can enable [desktop MCP access](WEB-DEPLOY.md#desktop-mcp-clients) for project edits, artwork import and preflight checks.

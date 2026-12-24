@@ -6,6 +6,8 @@ services:
       - "58176:58176"
     environment:
       ZERO_G_WEB: "1"
+      ZERO_G_CONTAINER_MCP: "${ZERO_G_CONTAINER_MCP:-0}"
+      ZERO_G_BROWSER_ORIGIN: "${ZERO_G_BROWSER_ORIGIN:-}"
       ZERO_G_ALLOWED_HOSTS: "${ZERO_G_ALLOWED_HOSTS:-}"
       ZERO_G_WEB_PASSWORD: "${ZERO_G_WEB_PASSWORD:-admin}"
       OPENBOX3D_DATA_DIR: /data/Projects

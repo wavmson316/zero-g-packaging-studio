@@ -170,7 +170,14 @@ export function DesignView({present,dirty}) {
     </aside>
 
     <div className="design-canvas-region" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-      <SheetCanvas focusRequest={focusRequest} view="design" g={g} layout={layout} onImageDrop={(files, point, panel) => dropImages(files, point, panel, imageScope.current)} manufacturingZones={manufacturingZones}/>
+      <section className="zero-quick">
+<button className="button" title="Ctrl + Z" onClick={()=>store.undo()}>{t('撤销','Undo')}</button>
+<button className="button" title="Ctrl + Y" onClick={()=>store.redo()}>{t('重做','Redo')}</button>
+<button className="button" disabled={!sel||sel.locked} onClick={dupLayer}>{t('复制图层','Duplicate')}</button>
+<button className="button" onClick={()=>store.set(st=>({fitNonce:st.fitNonce+1}))}>{t('适配画布','Fit')}</button>
+<button className="button" onClick={()=>store.set({view:'three',check:'art'})}>{t('成盒预览','3D')} ↗</button>
+</section>
+<SheetCanvas focusRequest={focusRequest} view="design" g={g} layout={layout} onImageDrop={(files, point, panel) => dropImages(files, point, panel, imageScope.current)} manufacturingZones={manufacturingZones}/>
     </div>
 
     <div className="design-properties">
@@ -227,7 +234,7 @@ export function DesignView({present,dirty}) {
             <select aria-label={t('字体','Font')} value={sel.font} onChange={e => upd({ font: e.target.value })} style={{ ...selectSt, marginBottom: 8 }}>
               <option value="Noto Sans SC">{t('思源黑体 Noto Sans SC','Noto Sans SC')}</option>
               <option value="Noto Serif SC">{t('思源宋体 Noto Serif SC','Noto Serif SC')}</option>
-              <option value="JetBrains Mono">JetBrains Mono</option>
+              <option value="JetBrains Mono">JetBrains Mono</option><optgroup label="Packaging OFL"><option value="Abril Fatface">Abril Fatface</option><option value="Alfa Slab One">Alfa Slab One</option><option value="Anton">Anton</option><option value="Archivo Black">Archivo Black</option><option value="Barlow Bold">Barlow Bold</option><option value="Barlow Medium">Barlow Medium</option><option value="Barlow">Barlow</option><option value="Barlow Condensed Bold">Barlow Condensed Bold</option><option value="Barlow Condensed SemiBold">Barlow Condensed SemiBold</option><option value="Bebas Neue">Bebas Neue</option><option value="Bowlby One SC">Bowlby One SC</option><option value="Bungee">Bungee</option><option value="DM Serif Display Italic">DM Serif Display Italic</option><option value="DM Serif Display">DM Serif Display</option><option value="Lilita One">Lilita One</option><option value="Lobster">Lobster</option><option value="Ma Shan Zheng">Ma Shan Zheng</option><option value="Pacifico">Pacifico</option><option value="Prata">Prata</option><option value="Righteous">Righteous</option><option value="Space Mono Bold">Space Mono Bold</option><option value="Space Mono">Space Mono</option><option value="Yeseva One">Yeseva One</option><option value="ZCOOL KuaiLe">ZCOOL KuaiLe</option><option value="ZCOOL XiaoWei">ZCOOL XiaoWei</option></optgroup>
             </select>
             <div style={{ display: 'flex', gap: 7, marginBottom: 10 }}>
               <div style={{ flex: 1 }}><div style={{ fontSize: 12, color: "var(--muted)", marginBottom: 3 }}>{t('字号 mm','Size mm')}</div><NumberInput aria-label={t('字号 毫米','Font size in millimeters')} step="0.5" value={sel.size} onCommit={v => upd({ size: Math.min(60, Math.max(1.5, v)) })} style={inputSt} /></div>

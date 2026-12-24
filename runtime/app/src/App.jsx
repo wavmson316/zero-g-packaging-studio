@@ -1,5 +1,5 @@
 import {createPreviewSlot} from './render3d/previewSlot.js';
-import {ThemeSwitch, PanelSwitch} from './ui/WorkspaceTools.jsx';
+import {ThemeSwitch, PanelSwitch, RailHandles, StudioTools} from './ui/WorkspaceTools.jsx';
 import {t, stockLabel, templateLabel, useLanguage} from './ui/language.js';
 import { NotificationButton, useNotifications } from './status/Notifications.jsx';
 import { SAVE_STATUS_TONES } from './status/notifications.js';
@@ -286,23 +286,23 @@ export function App() {
       if (input && input !== e.target) input.blur();
     }}>
       <header className="workspace-header">
-        <div className="workspace-brand"><img src={product.logo} alt="" /><span className="product-mark">ZERO.G / {product.mark}</span></div>
+        <div className="workspace-brand"><img src={product.logo} alt="" /><span className="product-mark">{t('包装设计实验室','Packaging Lab')}</span></div>
         <button className="button" onClick={backHome}><IconHome size={16} />{t('项目','Home')}</button>
-        <nav className="segmented" aria-label={t('工作区','Workspace')}>{tabs.map(([id, label]) => <button key={id} aria-pressed={s.view === id || (id === 'three' && s.view === 'material')} onClick={() => store.set({ view: id, ...(id === 'three' ? { check: 'art' } : {}) })}>{t(label, tabNames[id] || label)}</button>)}</nav>
+
         <div className="workspace-document">
           <strong title={project?.name}>{project?.name || t('未保存设计','Unsaved design')}</strong>
           <span role="status" className={SAVE_STATUS_TONES[saveState] || 'muted'}>{t(saveState, saveLabels[saveState] || saveState)}</span>
           <span role="status" className="number-pending">{t('回车应用 · Esc 取消','Enter applies · Esc cancels')}</span>
         </div>
         <div className="workspace-actions">{edition.LanguageSwitch && <edition.LanguageSwitch compact/>}<ThemeSwitch/><NotificationButton />{!DEMO_MODE && !product.live && <WorkspaceConnection key={project?.id} workspace={agentWorkspace} projectId={project?.id} />}<button className="button" aria-label={t('保存','Save')} title={t('保存','Save')} disabled={!project} onClick={saveCurrent}><IconDeviceFloppy size={16} /><span>{t('保存','Save')}</span></button><button className="button" aria-label={t('工程文件','Download project')} title={t('工程文件','Download project')} disabled={!project} onClick={exportCurrent}><IconDownload size={16} /><span>{t('工程文件','Project file')}</span></button></div>
-      </header>
+      <div className="studio-row"><nav className="segmented" aria-label={t('工作区','Workspace')}>{tabs.map(([id, label]) => <button key={id} aria-pressed={s.view === id || (id === 'three' && s.view === 'material')} onClick={() => store.set({ view: id, ...(id === 'three' ? { check: 'art' } : {}) })}>{t(label, tabNames[id] || label)}</button>)}</nav><StudioTools/></div></header>
       <PanelSwitch view={s.view} panel={panel} setPanel={setPanel}/>
-      <div className="workspace-content" data-view={s.view} data-panel={panel}><Suspense fallback={s.view === 'three' || s.view === 'material' || s.view === 'review' ? <div className="preview-startup"><PreviewLoading /></div> : <p className="notice">{t('正在加载工作区…','Loading workspace…')}</p>}>
+      <div className="workspace-content" data-studio-session={agentWorkspace.sessionId} data-view={s.view} data-panel={panel}><Suspense fallback={s.view === 'three' || s.view === 'material' || s.view === 'review' ? <div className="preview-startup"><PreviewLoading /></div> : <p className="notice">{t('正在加载工作区…','Loading workspace…')}</p>}>
         {s.view === 'structure' && <StructureView />}
         {s.view === 'design' && <DesignView present={agentWorkspace.present} dirty={dirty} />}
         {(s.view === 'three' || s.view === 'material' || s.view === 'review') && <ThreeView present={agentWorkspace.present} previewSlot={previewSlot} key={notificationScope}/>}
         {s.view === 'output' && <OutputView key={notificationScope} dirty={dirty} />}
-      </Suspense></div>
+      <RailHandles view={s.view} panel={panel}/></Suspense></div>
 
       <footer className="workspace-status"><span>{templateLabel(tplName)} · {stockLabel(m.name)} · {fmt(sw)} × {fmt(sh)} mm</span><span>{workStatus} · {t('制造待核型','Fit unverified')}</span></footer>
       {edition.Notice && <edition.Notice />}

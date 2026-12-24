@@ -72,3 +72,7 @@ OpenBox3D 与第三方组件分别遵循 [runtime/LICENSE](runtime/LICENSE) 和 
 ## Mac / NAS Web 版
 
 Mac 用户无需安装 EXE。DX4600 Docker 部署说明见 [WEB-DEPLOY.md](WEB-DEPLOY.md)：浏览器访问 NAS 地址即可使用项目库、图层编辑、3D 折叠、材质预览和印前检查。
+
+[下载 Web 6.5.5 Docker 构建包](https://github.com/wavmson316/zero-g-packaging-studio/releases/tag/web-v6.5.5)。新建项目时，切换「盒型库」和「定制盒型」会保留窗口大小与搜索框位置。设计助手支持流式聊天，可在「设置 → 模型与中转站 → 语言模型」添加、命名并切换中转站。
+
+管理员可选配[电脑端 MCP 连接](WEB-DEPLOY.md#连接电脑上的-codex-或-workbuddy)，在 Codex 或 WorkBuddy 里绑定网页工程、导入图片和执行印前检查。

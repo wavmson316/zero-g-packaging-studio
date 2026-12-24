@@ -62,7 +62,7 @@ const stopped = new Promise(resolve => {
   process.on('SIGTERM', stop);
 });
 const lock = await acquireDirectoryLock(DATA_DIR);
-let vite, published = false;
+let vite, stopMcp, published = false;
 try {
   if (process.argv.includes('--dev')) {
     const { createServer } = await import('vite');
@@ -83,6 +83,9 @@ try {
     const origin = `http://127.0.0.1:${httpServer.address().port}`;
     await agentDiscovery.publish(origin);
     published = true;
+    if (process.env.ZERO_G_WEB==='1' && process.env.ZERO_G_CONTAINER_MCP==='1' && process.platform==='linux') {
+      stopMcp = await (await import('./container-mcp.mjs')).startContainerMcp();
+    }
     if (!stopping) {
       console.log('OpenBox3D: ' + origin);
     }
@@ -93,6 +96,7 @@ try {
   const closed = new Promise(resolve => httpServer.close(resolve));
   httpServer.closeAllConnections();
   try {
+    await stopMcp?.();
     await vite?.close();
     if (published) await agentDiscovery.remove();
   } finally {

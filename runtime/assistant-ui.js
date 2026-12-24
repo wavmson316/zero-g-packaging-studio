@@ -12,7 +12,7 @@
 
  dialog.innerHTML=`<style>
 
- #studio-ai{color:var(--ink);background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:0;width:min(560px,94vw);max-height:92vh;overflow:auto;font:14px/1.6 "Microsoft YaHei UI",sans-serif;box-shadow:0 22px 76px #0005}
+ #studio-ai{color:var(--ink);background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:0;width:min(720px,94vw);height:min(680px,calc(100dvh - 32px));min-height:420px;max-height:calc(100dvh - 32px);overflow:hidden;resize:both;font:14px/1.6 "Microsoft YaHei UI",sans-serif;box-shadow:0 22px 76px #0005}
 
  #studio-ai::backdrop{background:rgba(12,14,16,.5)}
 
@@ -52,7 +52,7 @@
 
  #studio-ai :disabled{opacity:.55;cursor:default}
 
- #studio-ai.wide{width:min(860px,94vw)}
+ #studio-ai.wide{width:min(720px,94vw)}
 
  #studio-ai form{max-height:91vh;overflow:auto;display:flex;flex-direction:column;gap:16px}
 
@@ -94,7 +94,7 @@
 
  #studio-ai #rev[hidden]{display:none}
 
- #studio-ai:has(#relay-settings[open]){width:min(860px,94vw)}
+ #studio-ai:has(#relay-settings[open]){width:min(720px,94vw)}
 
  #studio-ai #relay-settings{border-block:1px solid var(--hairline);padding:12px 0}
 
@@ -103,7 +103,9 @@
  #studio-ai #connections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:24px;margin:16px 0}
 
  #studio-ai #connections section{display:grid;gap:10px}
-
+ #studio-ai #connections #relay-profiles{grid-column:1/-1;grid-row:1;display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+ #studio-ai #relay-profiles label{flex:1 1 140px}
+ #studio-ai #relay-profiles button{white-space:nowrap}
  #studio-ai #connections label{color:var(--muted);font-size:13px;gap:4px}
 
  #studio-ai #connections input:not([type=checkbox]),#studio-ai #draft input{min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--hairline);padding:10px 12px;border-radius:6px;background:var(--subtle);color:var(--ink);font-size:14px}
@@ -140,7 +142,7 @@
 
  #studio-ai #box-valid[data-bad=true]{color:var(--ink);border-left:3px solid #d07840;padding-left:10px}
 
- #studio-ai:not(.wide){width:min(690px,95vw)}
+ #studio-ai:not(.wide){width:min(720px,94vw)}
 
  #studio-ai #blender-path,#studio-ai #login-help{border:1px solid var(--hairline);background:var(--subtle);color:var(--ink);border-radius:6px;font:inherit;padding:10px;width:100%;box-sizing:border-box}
 
@@ -184,7 +186,7 @@
 
  <small>需求和照片会发送到所选服务，请使用可信地址。密钥由当前 Windows 账户加密保存。</small>
 
- <div id="connections"></div><div class="row"><button type="button" id="save-relay">保存配置</button><button type="button" id="try-art">测试生图</button></div><small id="relay-state" role="status"></small></details>
+ <div id="connections"></div><div id="relay-profiles"></div><div class="row"><button type="button" id="save-relay">保存配置</button><button type="button" id="try-art">测试生图</button></div><small id="relay-state" role="status"></small></details>
 
  <div id="cycles-panel" class="row"><button type="button" id="cycles-now">Blender · Cycles 渲染</button><small id="cycles-help"></small></div>
 
@@ -464,7 +466,8 @@ window.zgText62=(id)=>{
 
  const stateText=find('#relay-state')
 
- const relayFields={}
+ const relayFields={},profileFields=[];let activeProfileId=''
+ const profilesBox=find('#relay-profiles')
 
  for(const [type,label,ex] of [['chat','对话与需求分析','例如 gpt-4.1'],['image','插画生成与重绘','例如 gpt-image-1']]){
 
@@ -492,9 +495,53 @@ window.zgText62=(id)=>{
 
  }
 
+ const chatFields=relayFields.chat
+ chatFields.url.closest('section').prepend(profilesBox)
+ chatFields.clear.parentElement.hidden=true
+ const profileSelect=node('select','',node('label','当前语言中转站',profilesBox))
+ profileSelect.id='active-relay'
+ const profileName=node('input','',node('label','中转站名称',profilesBox))
+ profileName.id='relay-name';profileName.maxLength=60
+ const newProfile=()=>({id:crypto.randomUUID(),name:'',url:'',model:'',key:''})
+ function rememberProfile(){
+  const current=profileFields.find(p=>p.id===activeProfileId)
+  if(!current)return
+  current.name=profileName.value.trim()
+  for(const k of ['url','key','model'])current[k]=chatFields[k].value.trim()
+ }
+ function switchProfile(id){
+  const p=profileFields.find(x=>x.id===id)||profileFields[0]
+  activeProfileId=p.id
+  profileSelect.replaceChildren(...profileFields.map((x,i)=>new Option(x.name||'中转站 '+(i+1),x.id)))
+  profileSelect.value=p.id;profileName.value=p.name||''
+  for(const k of ['url','key','model'])chatFields[k].value=p[k]||''
+  chatFields.key.placeholder=p.saved?'已保存 · 留空不更换':'请输入 API Key'
+  reset64()
+ }
+ function renderProfiles(){
+  profileFields.length=0
+  for(const p of cfg.providers||[])profileFields.push({...p,key:''})
+  if(!profileFields.length)profileFields.push(newProfile())
+  switchProfile(cfg.activeProvider)
+ }
+ profileName.oninput=()=>{profileSelect.selectedOptions[0].textContent=profileName.value.trim()||'未命名中转站'}
+ profileSelect.onchange=()=>{rememberProfile();switchProfile(profileSelect.value)}
+ button(profilesBox,'添加中转站',()=>{
+  if(profileFields.length>=24)return show('最多可添加 24 个中转站。')
+  rememberProfile()
+  const p=newProfile();profileFields.push(p);switchProfile(p.id);profileName.focus()
+ })
+ button(profilesBox,'删除',()=>{
+  const i=profileFields.findIndex(x=>x.id===activeProfileId)
+  if(i<0)return
+  profileFields.splice(i,1)
+  if(!profileFields.length)profileFields.push(newProfile())
+  switchProfile(profileFields[0].id)
+ })
+
  function fillSettings(){
 
-  queueMicrotask(reset64);engine.value=cfg.engine||'auto';dshKey.value='';dshKey.placeholder=cfg.dshSaved?'已加密保存':'DeepSeek API Key';clearDsh.checked=false
+  engine.value=cfg.engine||'auto';dshKey.value='';dshKey.placeholder=cfg.dshSaved?'已加密保存':'DeepSeek API Key';clearDsh.checked=false
 
   allow.checked=cfg.vision?.enabled!==false;vModel.value=cfg.vision?.model||''
 
@@ -510,6 +557,7 @@ window.zgText62=(id)=>{
 
   }
 
+  renderProfiles()
   stateText.textContent=cfg.unreadable?'其他 Windows 账户的密钥无法使用，请重新配置。':'已保存的密钥不会回显。更换地址请重新填写密钥。'
 
   find('#try-art').disabled=!cfg.image.saved||busy
@@ -518,7 +566,9 @@ window.zgText62=(id)=>{
 
  function saveSettings(){
 
-  const data={action:'configure',engine:engine.value,dshKey:dshKey.value,clearDsh:clearDsh.checked,vision:{enabled:allow.checked,model:vModel.value.trim()}}
+  rememberProfile()
+  const providers=profileFields.filter(p=>p.url||p.model||p.key||p.name)
+  const data={action:'configure',providers,activeProvider:activeProfileId||providers[0]?.id,engine:engine.value,dshKey:dshKey.value,clearDsh:clearDsh.checked,vision:{enabled:allow.checked,model:vModel.value.trim()}}
 
   for(const k of ['chat','image']){
 
@@ -542,7 +592,7 @@ window.zgText62=(id)=>{
 
  find('#try-art').onclick=()=>{if(confirm('用已保存的生图接口生成一张测试图，可能消耗额度。继续吗？'))begin('testImage')}
 
- settings.ontoggle=()=>{if(settings.open)fillSettings();else for(const f of Object.values(relayFields))f.key.value=''}
+ settings.ontoggle=()=>{if(settings.open)fillSettings();else {profileFields.length=0;for(const f of Object.values(relayFields))f.key.value=''}}
 
  dialog.addEventListener('close',()=>{settings.open=false;for(const f of Object.values(relayFields))f.key.value=''})
 
@@ -774,7 +824,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  const vModel=node('input','',node('label','指定其他模型 ID（可选）',vision));vModel.id='vision-model';vModel.placeholder='留空跟随当前语言模型，共用地址和密钥'
 
- const cfgFor=k=>({url:relayFields[k].url.value.trim(),model:relayFields[k].model.value.trim(),key:relayFields[k].key.value.trim()})
+ const cfgFor=k=>({profileId:k==='chat'?activeProfileId:undefined,url:relayFields[k].url.value.trim(),model:relayFields[k].model.value.trim(),key:relayFields[k].key.value.trim()})
 
  const loadList=k=>{stateText.textContent='读取模型列表…';send({action:'models60',kind:k,config:cfgFor(k)})}
 
@@ -858,7 +908,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   for(const [name,ok] of Object.entries(support)){
 
-   const opt=new Option(name==='API'?(ok?'中转站 · '+cfg.chat.model:'中转站 · 请先配置'):name+(ok?'':' · 未检测到'),name)
+   const opt=new Option(name==='API'?(ok?(cfg.providers?.find(p=>p.id===cfg.activeProvider)?.name||'中转站')+' · '+cfg.chat.model:'中转站 · 请先配置'):name+(ok?'':' · 未检测到'),name)
 
    opt.disabled=!ok;provider.add(opt)
 
@@ -1491,6 +1541,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  }
 
+ let streamedText=''
  const begin=(action,extra={})=>{
 
   if(busy||uploading)return
@@ -1521,7 +1572,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   if(['brief','history','create','edit','smart','redraw','test'].includes(action)){steps65.hidden=true;timeline65.replaceChildren()}
 
-  busy=true;last=req;if(['confirm','edit','smart','create','redraw'].includes(action))brief.value='';open.hidden=true;update()
+  streamedText='';busy=true;last=req;if(['confirm','edit','smart','create','redraw'].includes(action))brief.value='';open.hidden=true;update()
 
   show(action==='cycles'?'正在准备 Blender 渲染…':action==='vectorExport'?'导出已保存的图稿，Illustrator 首次启动可能需要一分钟…':action==='test'?'正在测试连接…':action==='brief'?'正在分析产品与三套艺术方向…':'正在处理，请保持工作台打开…')
 
@@ -1672,6 +1723,8 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   }
 
+  if(r.delta){streamedText+=r.delta;show(streamedText);return}
+
   if(r.catalog){catalogue=r.catalog;return}
 
   if(r.probe!==undefined){
@@ -1698,7 +1751,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
    if(r.settingsError){stateText.textContent=r.settingsError;update();return}
 
-   cfg=r.savedConfig;localStorage.removeItem('pick64.API');support.API=cfg.chat.saved
+   cfg=r.savedConfig;localStorage.removeItem('pick64.API');support.API=cfg.chat.saved||!!cfg.providers?.length
 
    if(support.API)localStorage.setItem('zg.55.provider','API')
 
@@ -1805,7 +1858,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  icon(prefs,'gear','设置');icon(close,'x','关闭 · Ctrl J');icon(past,'history','历史任务');icon(archive,'folder','方案目录')
 
- head.append(past,archive,more,prefs,close)
+ head.append(prefs,close)
 
  const intro=node('section','',form);intro.id='intro63'
 
@@ -2341,7 +2394,7 @@ html body #studio-ai[open] #sheet65{position:fixed;inset:0;margin:auto;padding:0
 
 #studio-ai #sheet65 #nav60{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
 
-#studio-ai #sheet65 #nav60 button:last-child,#studio-ai #sheet65 :is(#relay-settings,#blender-settings)>summary{display:none!important}
+#studio-ai #sheet65 #nav60 button:nth-child(3),#studio-ai #sheet65 :is(#relay-settings,#blender-settings)>summary{display:none!important}
 
 html body #studio-ai[open] #sheet65 :is(#relay-settings,#blender-settings):not([hidden]){display:block!important}
 
@@ -2435,8 +2488,8 @@ html body #studio-ai[open] #sheet65:has(#relay-settings:not([hidden])){max-heigh
 #studio-ai #sheet65 #relay-settings{padding:0;border:none}
 #studio-ai #sheet65 #connections section>label:has(>#image-model){grid-row:3}
 #studio-ai #sheet65 #connections section>label:has(>#image-url){grid-row:2}
-#studio-ai #sheet65 #connections section>label:has(>#chat-model){grid-row:2}
-#studio-ai #sheet65 #connections section>label:has(>#chat-url){grid-row:1}
+#studio-ai #sheet65 #connections section>label:has(>#chat-model){grid-row:3}
+#studio-ai #sheet65 #connections section>label:has(>#chat-url){grid-row:2}
 #studio-ai #sheet65 #connections section>label:has(>#vision-model){grid-row:auto}
 #studio-ai #sheet65 #connections section>label:has(>#image-key){grid-row:2}
 @media(max-width:580px){#studio-ai #sheet65 #connections section>label{grid-row:auto!important;grid-column:1!important}}
@@ -2447,7 +2500,7 @@ html body #studio-ai[open] #sheet65:has(#relay-settings:not([hidden])){max-heigh
 #studio-ai #sheet65 #connections section{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;padding:0;gap:10px 16px}
 #studio-ai #connections section>:is(b,strong,details,small,label:has(#chat-model,#image-model,#vision-model)){grid-column:1/-1}
 #studio-ai #connections section>b{display:none}
-#studio-ai #connections section>label:has(#chat-key,#image-key){grid-column:2;grid-row:1}
+#studio-ai #connections section>label:has(#chat-key,#image-key){grid-column:2;grid-row:2}
 #studio-ai #connections [data-model-page="1"]>label:has(#image-key){grid-row:2}
 #studio-ai #connections label:has(>select:not([id])){grid-column:1/-1}
 #studio-ai #connections label:not(.inline-setting){display:grid;min-width:0}

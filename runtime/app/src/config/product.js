@@ -19,7 +19,7 @@ export function chooseLanguage(next) {
   }
   if (url.href !== location.href) history.replaceState(history.state, '', url);
   document.documentElement.lang = next === 'en' ? 'en' : 'zh-CN';
-  document.title = next === 'en' ? 'ZeroG Studio · Box workspace' : '盒子工作台 · ZeroG Studio';
+  document.title = next === 'en' ? 'Zero Gravity Packaging Lab' : '零重力包装设计实验室';
   setLanguage(next);
 }
 if (typeof document !== 'undefined') {
@@ -29,7 +29,7 @@ if (typeof document !== 'undefined') {
 }
 
 export const product = {
-  name: 'ZeroG Studio', mark: 'ZERO.G', version:'6.1.0',
+  name: '零重力包装设计实验室', mark: 'ZERO.G', version:'6.3.0',
   logo: (import.meta.env?.BASE_URL || '/') + 'brand/zero.png',
   live, plugin: 'zero_packaging',
   get library() { return live ? t('浏览器项目','In this browser') : t('本机项目','On this device'); },

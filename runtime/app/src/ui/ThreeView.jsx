@@ -110,13 +110,14 @@ export function ThreeView({previewSlot,present}) {
   const applyScenePreset = id => { store.set(rigToStorePatch(scenePreset(id))); };
 
   useEffect(()=>{ if(reviewing)stopFold(); },[reviewing]);
-  const display = reviewing ? {...s, check:shot.check, fold:shot.view==='展开'?0:100,
+  const [zeroStage,setZeroStage]=useState('original');
+ const display = reviewing ? {...s, check:shot.check, fold:shot.view==='展开'?0:100,
     spin:false,naturalMotion:false,
     ...(shot.gray?{backgroundMode3d:'color',backgroundColor3d:'#b6b8ba',showEnvironmentBackground:false,stage3d:'none'}:{})}
     : motion?{...s,opening}:s;
   return (<div className={'preview-workspace'+(reviewing?' reviewing':'')}>
     {reviewing ? <ReviewControls s={s} shot={shot} update={setShot}/> : <MaterialInspector />}
-    <main className="preview-canvas" aria-label={tr('盒子三维预览','3D box preview')} onPointerDownCapture={startPick} onPointerUpCapture={finishPick} onPointerCancel={()=>{press.current=null;}}><BoxPreview onPresented={(layers,phase)=>present?.(layers,s.view,phase)} previewSlot={HOSTED_MODE?null:previewSlot} interactive reviewShot={reviewing?shot:null} s={display} m={m} context={preview} fitFold={foldPlaying} engineRef={engRef} onFoldSurfaceReady={setFoldSurface} />
+    <main className="preview-canvas" aria-label={tr('盒子三维预览','3D box preview')} onPointerDownCapture={startPick} onPointerUpCapture={finishPick} onPointerCancel={()=>{press.current=null;}}><BoxPreview onPresented={(layers,phase)=>present?.(layers,s.view,phase)} previewSlot={HOSTED_MODE?null:previewSlot} interactive reviewShot={reviewing?shot:null} s={reviewing||zeroStage==='original'?display:{...display,backgroundMode3d:'color',backgroundColor3d:zeroStage==='dark'?'#252629':'#eeeeec',showEnvironmentBackground:false,stage3d:'none'}} m={m} context={preview} fitFold={foldPlaying} engineRef={engRef} onFoldSurfaceReady={setFoldSurface} />
       {s.picked ? <div className="canvas-caption pick-caption">
         <span>{faceLabel(panelName(s.picked.panelId))} {s.picked.localMm?.map(n=>n.toFixed(1)).join(' × ')} mm</span>
         <select aria-label={tr('点选的面或图层','Picked face or layer')} value={s.picked.layerIds.indexOf(s.sel)}
@@ -127,7 +128,7 @@ export function ThreeView({previewSlot,present}) {
         <button className="button" aria-label={tr('取消点选','Clear selection')} onClick={()=>store.set({picked:null,sel:null})}>×</button>
       </div>:<div className="canvas-caption">{tr('单击选面或图层 · 滚轮缩放 · 双击适配','Select a face or layer · Scroll to zoom · Double-click to fit')}</div>}
     </main>
-    {!reviewing && <aside className="preview-inspector" aria-label={tr('折叠与观察','Fold and inspect')}><Block><h2 className="inspector-heading">{tr('折叠与观察','Fold and inspect')}</h2><strong>{templateLabel(tplName)}</strong><p className="muted">{stockLabel(m.name)} · {t} mm</p><details className="preview-help"><summary>{tr('尺寸与结构说明','Size and structure')}</summary><p>{parameterSummaryOf(s.tpl, s)}</p>{specialty && <p>{specialtyLimitOf(s.tpl)}</p>}<p>{finSummary}</p><button className="button" onClick={() => store.set({view:'structure'})}>{tr('编辑结构参数','Edit structure')}</button>
+    {!reviewing && <aside className="preview-inspector" aria-label={tr('折叠与观察','Fold and inspect')}><div className="zero-stage" aria-label={tr('临时预览背景','Preview background')}>{['original','dark','light'].map((key,i)=><button key={key} className="button" aria-pressed={zeroStage===key} onClick={()=>setZeroStage(key)}>{tr(['原场景','暗底','亮底'][i],['Scene','Dark','Light'][i])}</button>)}</div><Block><h2 className="inspector-heading">{tr('折叠与观察','Fold and inspect')}</h2><strong>{templateLabel(tplName)}</strong><p className="muted">{stockLabel(m.name)} · {t} mm</p><details className="preview-help"><summary>{tr('尺寸与结构说明','Size and structure')}</summary><p>{parameterSummaryOf(s.tpl, s)}</p>{specialty && <p>{specialtyLimitOf(s.tpl)}</p>}<p>{finSummary}</p><button className="button" onClick={() => store.set({view:'structure'})}>{tr('编辑结构参数','Edit structure')}</button>
       {s.tpl === 'custom-moon-fan' && featureValuesOf(s).moonFanDimensionMode === 0 &&
         <p>外径和深度按灰板计算。若要把裱纸计入外尺寸，请先保存工程副本，改完逐面检查图稿位置。</p>}
     </details></Block>      <Block>
