@@ -51,7 +51,7 @@ export async function renderStudioFrame(engine,camera,signal) {
   const background=engine.scene.background;
   const plate=background.isColor?background.getStyle():background.image;
   const {buffer}=await generateBoxGLB(engine,{meters:true,shot});
-  if(buffer.byteLength>100*1024*1024)throw Error('摄影模型超过 100 MB。请减少同框数量或贴图尺寸。');
+  if(buffer.byteLength>500*1024*1024)throw Error('摄影模型超过 500 MB。请减少同框数量或贴图尺寸。');
   const res=await fetch(local?'/api/devices/render?device='+encodeURIComponent(device):'/api/blender/render',{method:'POST',headers:{'Content-Type':'application/octet-stream'},signal,body:buffer});
   if(!res.ok)throw Error((await res.json()).error||'本机渲染失败');
   const error=res.headers.get('X-Box3D-Projection-Error');

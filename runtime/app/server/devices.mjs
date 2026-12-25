@@ -179,7 +179,7 @@ export async function devices(req,res,actor,auth,json,accounts){
   if(!state.online||!state.paths.includes(d.path))return fail(json,'请启动本机连接程序并选择 Blender。')
   if(open&&!state.open)return fail(json,'请在「配置本机 Blender」中更新连接程序，再打开模型。')
   if(jobs.has(d.id))return fail(json,'这台电脑正在渲染，请稍后重试。')
-  const glb=await binary(req,100*1024*1024)
+  const glb=await binary(req,500*1024*1024)
   if(!available(d)||jobs.has(d.id)||glb.toString('ascii',0,4)!=='glTF')return fail(json,'模型或设备已变化，请重试。')
   const id=randomUUID()
   const clear=()=>{clearTimeout(timer);jobs.delete(d.id)}

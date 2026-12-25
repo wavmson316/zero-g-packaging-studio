@@ -35,7 +35,7 @@ export async function blenderTarget(signal){
 }
 
 export async function openInBlender(device,buffer,signal){
-  if(buffer.byteLength>100*1024*1024)throw Error('模型超过 100 MB，请从交付页选择成型状态。');
+  if(buffer.byteLength>500*1024*1024)throw Error('模型超过 500 MB，请从交付页选择成型状态。');
   const response=await fetch('/api/devices/open?device='+encodeURIComponent(device),{
     method:'POST',headers:{'Content-Type':'application/octet-stream'},body:buffer,signal
   });

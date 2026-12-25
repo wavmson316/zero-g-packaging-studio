@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/blender/import_box.py', import.meta.url));
 const RENDER = fileURLToPath(new URL('../scripts/blender/render_studio.py', import.meta.url));
-const LIMIT = 100 * 1024 * 1024;
+const LIMIT = 500 * 1024 * 1024;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const send = (res, status, data) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -41,11 +41,11 @@ function authorize(req, server) {
 
 async function readGlb(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/octet-stream') throw failure('请上传 GLB 二进制模型。', 415);
-  if (Number(req.headers['content-length']) > LIMIT) throw failure('模型超过 100 MB，请减少贴图尺寸。', 413);
+  if (Number(req.headers['content-length']) > LIMIT) throw failure('模型超过 500 MB，请减少贴图尺寸。', 413);
   const chunks = []; let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > LIMIT) throw failure('模型超过 100 MB，请减少贴图尺寸。', 413);
+    if (size > LIMIT) throw failure('模型超过 500 MB，请减少贴图尺寸。', 413);
     chunks.push(chunk);
   }
   const glb = Buffer.concat(chunks);

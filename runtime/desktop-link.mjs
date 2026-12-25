@@ -102,7 +102,7 @@ async function openProject(bytes,executable,job){
  }
 }
 async function render(bytes,executable,job,open=false){
- if(bytes.length>100*1024*1024||bytes.length<20||bytes.toString('ascii',0,4)!=='glTF'||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==bytes.length||bytes.readUInt32LE(16)!==0x4e4f534a)throw Error('无效的 GLB 文件。')
+ if(bytes.length>500*1024*1024||bytes.length<20||bytes.toString('ascii',0,4)!=='glTF'||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==bytes.length||bytes.readUInt32LE(16)!==0x4e4f534a)throw Error('无效的 GLB 文件。')
  const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))
  if([...(doc.buffers||[]),...(doc.images||[])].some(item=>item.uri&&!/^data:/.test(item.uri)))throw Error('模型不可引用本机或外部文件。')
  if(open)return openProject(bytes,executable,job)
