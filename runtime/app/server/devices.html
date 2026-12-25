@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本机连接 · 零重力</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color-scheme:dark;font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:#191a1d;color:#f1f2ee}
+main{width:min(920px,94%);margin:26px auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #393d40;padding-bottom:18px}strong,code,.ok{color:#cefa55}h1{font-size:26px;font-weight:550;margin:22px 0 2px}h2{font-size:17px;font-weight:550;margin:0}p{margin:7px 0;color:#b5bcba}
+section{padding:20px 24px;border:1px solid #3c4041;border-radius:15px;background:#232528;margin:16px 0}
+a,button,input,select{border-radius:8px;font:inherit;color:inherit;border:1px solid #464a4d;background:#303235;padding:8px 13px;text-decoration:none}
+button,a,summary{cursor:pointer}button:hover,a:hover{border-color:#cefa55}.action{background:#cefa55;color:#17220c;font-weight:600}input,select{display:block;width:100%;margin:5px 0;min-width:0;background:#191b1d}
+label{flex:1;min-width:150px}pre{padding:13px;border-radius:9px;background:#17191a;color:#dde6de;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;line-height:1.55;font-size:13px}
+#msg{color:#ffcd9d;overflow-wrap:anywhere}#msg.ok{color:#cefa55}#code{font:16px monospace;user-select:all;overflow-wrap:anywhere}
+[hidden]{display:none!important}.sub{color:#aab1ae;font-size:13px}summary{font-weight:550}.row button{flex:none}
+details{margin-top:12px}#status{font-size:13px}#pair{margin:14px 0 6px}#pair a{display:inline-block}small{color:#b4bbb8}
+@media(max-width:600px){section{padding:15px}main{margin:14px auto}h1{font-size:22px}}
+</style></head>
+<body><main>
+<header><strong>ZERO.G　 /　 包装设计实验室</strong><div><span id="who"></span>　<a href="/">返回工作台</a></div></header>
+<h1>本机连接</h1>
+<p>连接电脑上的 AI 客户端和 Blender。工程、素材和成图保存在当前账号的个人目录。</p>
+<section><div class="row"><h2>我的电脑</h2><button id="refresh">刷新状态</button></div>
+<div class="row" id="paired" hidden><label><select aria-label="选择配对电脑" id="pc"></select></label><span id="status"></span><button id="revoke">解除配对</button></div>
+<details id="setup"><summary>配对新电脑</summary>
+<p>电脑需安装 Node.js 22 或更新版本。将连接程序保存在固定目录，在该目录打开终端。</p>
+<div class="row" id="pair"><a href="/api/devices/helper" download="zero-g-link.mjs">1　下载连接程序</a><a href="/api/devices/launcher" download="zero-g-link.cmd">Windows 一键启动</a><button id="new" class="action">2　生成配对码</button><code id="code"></code></div>
+<pre>Windows 双击 zero-g-link.cmd。Mac 或终端用户运行：node zero-g-link.mjs pair</pre>
+<p>3　启动后，在窗口提示时粘贴配对码。配对码 5 分钟内有效，仅可使用一次。配对后此电脑可使用你的工程和模型额度，请勿将配对码或本机配置文件发给别人。</p>
+<small>仅在可信网络使用。设备授权 90 天，改密、停用账号或解除配对后失效。</small></details>
+<p id="msg" role="status"></p></section>
+<div id="settings" hidden>
+<section><div class="row"><h2>Blender · Cycles</h2><span class="sub">在选中的电脑上渲染</span></div>
+<label>Blender 安装路径<select id="blender"></select></label>
+<details><summary>添加自定义 Blender 安装目录</summary>
+<label>本机目录或程序完整路径<input id="manual" placeholder="例如 /Applications/Blender.app 或 D:&#92;Blender&#92;blender.exe"></label>
+<button id="addpath">发送到本机确认</button>
+<p id="pathresult">为防止误启动，请在连接程序窗口核对路径并输入 YES。</p></details>
+<div class="row"><label>成图长边<select id="edge"><option>1280</option><option selected>1920</option><option>2560</option><option>3840</option></select></label>
+<label>采样质量<select id="samples"><option value="16">快速校样 · 16</option><option value="48" selected>标准 · 48</option><option value="96">精细 · 96</option><option value="192">高质量 · 192</option></select></label></div>
+<div class="row"><p>在「材质与预览」中点击「Cycles 拍摄」。</p><button class="action" id="save">保存渲染设置</button></div>
+<p id="saved" class="ok" role="status"></p>
+<details><summary>重新启动连接程序或添加自定义路径</summary>
+<pre id="start"></pre>
+<p>渲染时请保持连接程序开启。如果没有识别到 Blender，请在本机运行上述命令时追加 <code>--blender "安装目录或程序完整路径"</code>，再刷新此页选择。Mac 可指定 Blender.app，Windows 可指定包含 blender.exe 的文件夹。</p>
+</details></section>
+<section><h2>Codex · WorkBuddy · DSH</h2>
+<p>将下方配置添加到支持标准输入输出（stdio）的 MCP 客户端。无需 NAS 管理账号或 SSH。客户端会自行启动 MCP 连接。</p>
+<div class="row"><b>WorkBuddy · 通用 MCP 配置</b><button id="copy">复制配置</button></div>
+<pre id="config"></pre>
+<details><summary>Codex 配置文件写法</summary><pre id="toml"></pre></details>
+<details><summary>DSH 配置文件写法</summary><pre id="dsh"></pre></details>
+<p>在客户端中试试“用 zero-g 列出我的项目，检查当前包装的图片清晰度和出血，不改动工程”。需要改稿时先在网页打开并保存目标工程。</p>
+<small>客户端使用自身的对话账号。个人 MCP 可调用 NAS 上的共享设计和生图服务，可能产生费用。</small>
+</section></div>
+<section><div class="row"><h2>我的渲染图</h2><button id="load">刷新成图</button></div><div id="renders"></div></section></main>
+<script>
+async function loadRenders(){
+ const r=await fetch('/api/renders',{headers:{'X-ZG-Account':me.id}})
+ if(!r.ok)throw Error('成图加载失败，请刷新。')
+ const {names}=await r.json(),box=$('renders')
+ box.replaceChildren()
+ if(!names.length)box.textContent='拍摄完成后，可在这里下载 PNG。'
+ for(const name of names){
+  const a=document.createElement('a')
+  a.href='/api/renders?name='+encodeURIComponent(name);a.download=name;a.textContent=name
+  a.style.cssText='display:block;margin-top:8px;overflow-wrap:anywhere;font-size:13px'
+  box.append(a)
+ }
+}
+const $=id=>document.getElementById(id)
+let me,rows=[],prefix='',current=''
+const note=(s,ok=false)=>{$('msg').textContent=s;$('msg').className=ok?'ok':''}
+async function request(op,body,id){
+ const headers={'X-ZG-Account':me.id,'Content-Type':'application/json'}
+ const r=await fetch('/api/devices/'+op+(id?'?device='+encodeURIComponent(id):''),{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined})
+ const d=await r.json()
+ if(!r.ok)throw Error(d.error||'请求失败')
+ return d
+}
+function show(){
+ const pc=rows.find(d=>d.id===current)||rows[0]
+ $('paired').hidden=$('settings').hidden=!pc
+ if(!pc){$('setup').open=true;return}
+ current=pc.id
+ $('pc').value=pc.id
+ $('status').className=pc.online?'ok':'sub'
+ $('status').textContent=pc.online?'渲染在线':'渲染程序离线'
+ const choices=pc.paths.length?pc.paths:(pc.path?[pc.path]:[])
+ $('blender').replaceChildren(...choices.map(p=>new Option(p,p)))
+ if(!choices.length)$('blender').add(new Option('请启动本机连接程序并检测 Blender',''))
+ if(choices.includes(pc.path))$('blender').value=pc.path
+ const cfg={command:pc.node,args:[pc.script,'mcp',pc.profile]}
+ $('config').textContent=JSON.stringify({mcpServers:{'zero-g':cfg}},null,2)
+ $('toml').textContent='[mcp_servers.zero-g]\ncommand = '+JSON.stringify(cfg.command)+'\nargs = '+JSON.stringify(cfg.args)+'\ntool_timeout_sec = 900'
+ $('dsh').textContent=["- id: mcp-zero-g","  name: '@deepseek-ai/dsh-mcp-client'","  config:","    serverName: zero-g","    transport: stdio","    toolCallTimeoutMs: 900000","    command: "+JSON.stringify(cfg.command),"    args: "+JSON.stringify(cfg.args)].join('\n')
+ $('start').textContent='node zero-g-link.mjs start '+pc.profile
+ $('save').disabled=!pc.online||!choices.length
+}
+async function refresh(){
+ rows=(await request('list')).devices
+ $('pc').replaceChildren(...rows.map(d=>new Option(d.name+' · '+d.profile,d.id)))
+ show()
+}
+const run=fn=>async()=>{try{await fn()}catch(e){note(e.message)}}
+$('load').onclick=run(loadRenders)
+$('refresh').onclick=run(refresh)
+$('pc').onchange=()=>{current=$('pc').value;$('saved').textContent='';show()}
+$('new').onclick=run(async()=>{
+ const {code}=await request('code',{})
+ $('code').textContent=code
+ const old=rows.map(d=>d.id)
+ let n=0
+ const timer=setInterval(async()=>{
+  if(++n>=75||$('code').textContent!==code){clearInterval(timer);if($('code').textContent===code)$('code').textContent='';return}
+  try{
+   await refresh()
+   const added=rows.find(d=>!old.includes(d.id)&&d.online)
+   if(added){clearInterval(timer);$('code').textContent='';current=added.id;show();$('setup').open=false;note('电脑已配对，请选择 Blender 并保存设置。',true)}
+  }catch{clearInterval(timer)}
+ },4000)
+})
+$('addpath').onclick=run(async()=>{
+ const id=current
+ const before=rows.find(d=>d.id===id)?.paths||[]
+ await request('path',{path:$('manual').value},id)
+ $('pathresult').textContent='请在电脑的连接程序窗口中输入 YES，等待检测完成。'
+ let n=0
+ const timer=setInterval(async()=>{
+  if(n++>42||current!==id){clearInterval(timer);return}
+  try{
+   const pc=(await request('list')).devices.find(d=>d.id===id)
+   if(pc&&!pc.pending){
+    clearInterval(timer)
+    await refresh()
+    const added=pc.paths.find(p=>!before.includes(p))
+    if(added)$('blender').value=added
+    $('pathresult').textContent=added?'已添加，请保存渲染设置。':'没有新增路径，请检查程序位置和本机确认状态。'
+   }
+  }catch{clearInterval(timer)}
+ },3000)
+})
+$('save').onclick=run(async()=>{
+ await request('select',{path:$('blender').value},current)
+ for(const [k,v] of Object.entries({device:current,edge:$('edge').value,samples:$('samples').value}))localStorage.setItem(prefix+'cycles.'+k,v)
+ $('saved').textContent='已保存，返回工作台即可拍摄。'
+})
+$('revoke').onclick=run(async()=>{
+ if(!confirm('断开这台电脑的 MCP 和渲染连接？'))return
+ await request('revoke',{},current)
+ if(localStorage.getItem(prefix+'cycles.device')===current)localStorage.removeItem(prefix+'cycles.device')
+ current='';await refresh();note('已解除配对。',true)
+})
+$('copy').onclick=run(async()=>{
+ const range=document.createRange();range.selectNodeContents($('config'));getSelection().removeAllRanges();getSelection().addRange(range)
+ if(navigator.clipboard)await navigator.clipboard.writeText($('config').textContent)
+ else if(!document.execCommand('copy'))throw Error('已选中配置，请手动复制。')
+ $('copy').textContent='已复制'
+})
+run(async()=>{
+ me=await fetch('/api/me').then(r=>r.json())
+ if(!me.id)return location.replace('/')
+ $('who').textContent=me.user
+ prefix=me.id==='admin'?'':'zg.user.'+me.id+'.'
+ current=localStorage.getItem(prefix+'cycles.device')
+ for(const k of ['edge','samples'])$(k).value=localStorage.getItem(prefix+'cycles.'+k)||$(k).value
+ await refresh();await loadRenders()
+})()
+</script></body></html>

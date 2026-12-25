@@ -77,7 +77,7 @@ form.onsubmit=async e=>{
   const v=await r.json()
   if(v.reset)reset()
   else if(v.pending)location.replace('/login?pending=1')
-  else if(v.ok){try{localStorage.setItem('zg.login.changed',Date.now().toString())}catch{}location.replace('/')}
+  else if(v.ok){try{localStorage.setItem('zg.login.changed',Date.now().toString())}catch{}location.replace(location.pathname==='/devices'?'/devices':'/')}
   else msg.textContent=v.error
  }catch{msg.textContent='连接失败，请重试。'}finally{btn.disabled=false}
 }

@@ -57,9 +57,21 @@ docker compose up -d --build
 
 ## 连接电脑上的 Codex 或 WorkBuddy
 
-从 Web 6.5.5 起，可选配容器 MCP 连接。浏览器继续访问网页端口，客户端使用标准输入输出（stdio）。启用多用户后，容器 MCP 仅连接原管理员项目库，成员账号没有对应的外部 MCP 入口。浏览器里的「外部 MCP」显示连接提示。网页「AI 设计」使用 NAS 设置的模型服务。
+### 成员个人连接和本机渲染
 
-### 管理员设置
+Web 6.5.7 的成员默认跟随管理员已配置的语言、识图和生图服务。调用会使用管理员的服务额度。成员只看得到模型名称和可用状态，可在「设置 → 模型与中转站」切换来源，或展开个人配置填入自己的服务。模型调用发生在 NAS 上。不要向普通成员共享 NAS 数据目录。外部模型服务仍会收到本次任务需要的内容。
+
+1. 在需要使用的电脑上安装 Node.js 22 或更新版本，登录网页，打开「本机连接」或 `/devices`。每个用户应使用自己的操作系统账号和自己的网页账号。
+2. 将连接程序下载至固定目录，在该目录运行 `node zero-g-link.mjs pair`，按提示输入网页生成的一次性配对码。配对码有效期 5 分钟。请核对服务器地址，仅在可信网络使用。
+3. 在网页选择已配对电脑和检测到的 Blender，保存成图长边和采样质量。可输入自定义安装目录，在本机终端核对并确认。使用「材质与预览 → Cycles 拍摄」时保持连接程序运行，完成后在「本机连接 → 我的渲染图」下载。再次启动的命令显示在网页的设备详情中。
+4. 将网页生成的 stdio 配置加入 Codex、WorkBuddy 或支持该协议的 DSH 客户端，保留原有配置。客户端可自行启动 MCP 模式。无需 SSH、Docker 或管理员密码。可使用 `studio_models` 查看模型，`studio_three` 生成三案，`generate_image` 生图，`box3d_inspect` 检查工程。客户端聊天本身仍使用其原有服务。
+5. MCP 连接以配对账号为准，退出浏览器不会自动解除配对。设备授权有效期 90 天。可在网页解除配对，改密或停用账号也会撤销授权。本机配置保存在用户主目录的 `.zero-g/devices/`，请勿分享。局域网 HTTP 不提供传输加密。
+
+已批准的账号在 `Users/账号名-编号/` 下保存工程、素材、任务和 `Renders/` 成图，管理员仍用原始数据目录。MCP 导入的文件应放在本人目录的 `MCP-Inbox/` 内。其他网页成员不能使用此连接访问你的目录，拥有 NAS 文件系统权限的管理员仍能直接管理数据。不要在多人之间共用同一个系统账号、浏览器资料或设备配置。
+
+### 旧版容器 MCP（仅管理员）
+
+以下方法仅保留给使用原管理员工程库的旧客户端。普通成员请用上面的个人配对功能。
 
 1. 在 Compose 项目的 `.env` 里加上下面两项。把示例地址换成浏览器实际使用的地址，并在 `ZERO_G_ALLOWED_HOSTS` 中包含该主机名或 IP。
 
@@ -78,7 +90,7 @@ docker compose up -d --build
    此命令会等待 MCP 消息。首次连接前由管理员核对 SSH 主机身份，配置非交互式登录。不要把密码或私钥内容写进客户端配置。
 4. 管理员接入时，请配置只允许执行 `docker exec -i zero-g-web-1 node mcp-stdio.mjs` 的专用 SSH 入口，禁用交互终端和转发。不要分发 NAS 管理员账号或授予普通用户 Docker 管理权限。以下示例假定 `zero-g-mcp` 已指向这个受限入口。无法提供受限入口时，请用网页助手。**此连接可访问管理员项目库中的所有工程，并能使用管理员配置的生图额度。** 请勿将此连接分发给普通成员。网页账号和 MCP 连接分别授权，退出网页不会关闭独立的 MCP 客户端。需要停用时撤销入口，并把开关改回 0 后重建服务。
 
-### 客户端配置
+### 旧版管理员客户端配置
 
 Codex 在电脑上的终端执行一次，随后新开对话。
 
@@ -117,7 +129,11 @@ WorkBuddy 在 MCP 设置中合并以下条目，保留已有配置。Mac 可将 
 
 Back up `nas-data/` and `.env` before updating. Keep the existing data mount and Compose project directory, replace the application files, and run `docker compose up -d --build`. The administrator keeps the original data paths. Members can apply at `/register` once the administrator has completed first-time setup. Approve or reject requests at `/admin`. Approved users receive separate directories under `nas-data/Users/` for projects, media, AI settings and design jobs. Disabling a user retains their files. Unsaved drafts and chat history are scoped to the account in the current browser. Keep the data volume private, including provider settings and account records.
 
-## Desktop MCP clients
+## Personal devices and local Cycles rendering
+
+Sign in and open **Local devices** at `/devices`. Download the connector, use Node.js 22+ to run `node zero-g-link.mjs pair` and enter a one-time pairing code. Use the generated stdio configuration in a compatible desktop client. Keep the connector running for Cycles rendering. Select a locally detected Blender install, save the settings and use the Cycles button in the 3D preview. Completed PNGs are stored in the paired account’s Renders folder. Member design and image tools default to the administrator’s configured models and consume that account’s service credits. Personal model settings remain available.
+
+## Legacy container MCP for administrators
 
 MCP is opt-in. Enable `ZERO_G_CONTAINER_MCP=1`, set `ZERO_G_BROWSER_ORIGIN` to the browser URL, and rebuild the Compose service. The MCP transport uses a private Unix socket inside the Linux container. Configure a restricted SSH entry that runs only the container command shown above. The Codex and WorkBuddy examples assume this entry is named `zero-g-mcp`. This connection uses the administrator’s project library and image service account. It can incur charges. Keep it restricted to administrators. Never distribute NAS administrator credentials.
 

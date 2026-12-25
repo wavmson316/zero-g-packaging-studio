@@ -520,9 +520,9 @@ window.zgText62=(id)=>{
  }
  function renderProfiles(){
   profileFields.length=0
-  for(const p of cfg.providers||[])profileFields.push({...p,key:''})
+  for(const p of (cfg.personal||cfg).providers||[])profileFields.push({...p,key:''})
   if(!profileFields.length)profileFields.push(newProfile())
-  switchProfile(cfg.activeProvider)
+  switchProfile((cfg.personal||cfg).activeProvider)
  }
  profileName.oninput=()=>{if(profileSelect.selectedOptions[0])profileSelect.selectedOptions[0].textContent=profileName.value.trim()||'未命名中转站'}
  profileSelect.onchange=()=>{rememberProfile();switchProfile(profileSelect.value)}
@@ -539,15 +539,54 @@ window.zgText62=(id)=>{
   switchProfile(profileFields[0].id)
  })
 
+ const serviceInfo=node('section','',settings)
+ serviceInfo.id='shared-services'
+ settings.querySelector('summary').after(serviceInfo)
+ function showShared(){
+  serviceInfo.replaceChildren()
+  if(!cfg.sharing){serviceInfo.hidden=true;return}
+  serviceInfo.hidden=false
+  const shared=cfg.sharing
+  node('b','模型来源',serviceInfo)
+  const chat=node('select','',node('label','语言与识图',serviceInfo))
+  chat.id='source-chat'
+  chat.add(new Option('跟随管理员默认模型',''))
+  for(const p of shared.providers)chat.add(new Option('共享 · '+p.name+' / '+p.model,p.id))
+  chat.add(new Option('使用个人配置','personal'))
+  chat.value=shared.choice.chat==='personal'?'personal':shared.choice.provider||''
+  const art=node('select','',node('label','生图',serviceInfo))
+  art.id='source-image'
+  art.add(new Option('共享 · '+(shared.imageModel||'未配置'),'shared'))
+  art.add(new Option('使用个人配置','personal'))
+  art.value=shared.choice.image||'shared'
+  const apply=button(serviceInfo,'应用来源',async()=>{
+   apply.disabled=true
+   try{
+    const r=await fetch('/api/model-source',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat:chat.value==='personal'?'personal':'shared',provider:chat.value,image:art.value})})
+    const data=await r.json()
+    if(!r.ok)throw Error(data.error||'切换失败')
+    cfg=data;localStorage.removeItem('pick64.API');support.API=cfg.chat.saved;reloadProviders();fillSettings();update()
+    stateText.textContent='已切换模型来源。'
+   }catch(e){stateText.textContent=e.message}finally{apply.disabled=false}
+  })
+  node('small','当前语言模型：'+(cfg.chat.model||'未设置')+' · 生图：'+(cfg.image.model||'未设置')+'。共享服务使用管理员额度，无须填写密钥。',serviceInfo)
+  const toggle=button(serviceInfo,'编辑个人模型配置',()=>{settings.toggleAttribute('data-personal');toggle.textContent=settings.hasAttribute('data-personal')?'收起个人配置':'编辑个人模型配置'})
+  settings.toggleAttribute('data-shared',true)
+  if(shared.chat||shared.image)settings.removeAttribute('data-personal')
+  else settings.setAttribute('data-personal','')
+  if(settings.hasAttribute('data-personal'))toggle.textContent='收起个人配置'
+ }
  function fillSettings(){
+  showShared()
+  const savedConfig=cfg.personal||cfg
 
-  engine.value=cfg.engine||'auto';dshKey.value='';dshKey.placeholder=cfg.dshSaved?'已加密保存':'DeepSeek API Key';clearDsh.checked=false
+  engine.value=savedConfig.engine||'auto';dshKey.value='';dshKey.placeholder=cfg.dshSaved?'已加密保存':'DeepSeek API Key';clearDsh.checked=false
 
-  allow.checked=cfg.vision?.enabled!==false;vModel.value=cfg.vision?.model||''
+  allow.checked=savedConfig.vision?.enabled!==false;vModel.value=savedConfig.vision?.model||''
 
   for(const k of ['chat','image']){
 
-   const f=relayFields[k],saved=cfg[k]
+   const f=relayFields[k],saved=savedConfig[k]
 
    f.url.value=saved.url||'';f.model.value=saved.model||'';f.key.value=''
 
@@ -558,7 +597,7 @@ window.zgText62=(id)=>{
   }
 
   renderProfiles()
-  stateText.textContent=cfg.unreadable?'其他 Windows 账户的密钥无法使用，请重新配置。':'已保存的密钥不会回显。更换地址请重新填写密钥。'
+  stateText.textContent=cfg.sharing&&(cfg.sharing.chat||cfg.sharing.image)?'个人配置仅供当前账号使用。':cfg.unreadable?'其他 Windows 账户的密钥无法使用，请重新配置。':'已保存的密钥不会回显。更换地址请重新填写密钥。'
 
   find('#try-art').disabled=!cfg.image.saved||busy
 
@@ -749,6 +788,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
 
  function settingsPage(k){
+  if(window.studioBridge&&k===2){window.open('/devices','_blank','noopener');return}
 
   if(busy){if(!dialog.open)dialog.show();return show('任务进行中，请完成后调整设置。')}if(!dialog.open){dialog.show();send({action:'detect'})}
 
@@ -1148,7 +1188,7 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  find('#wb-login').onclick=()=>send({action:'loginHelp'})
 
- find('#cycles-now').onclick=()=>begin('cycles')
+ find('#cycles-now').onclick=()=>window.studioBridge?window.open('/devices','_blank','noopener'):begin('cycles')
 
  let update63=()=>{}
 
@@ -1192,9 +1232,9 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
   find('#use-api').disabled=busy
 
-  find('#cycles-now').disabled=busy||uploading||!pid();for(const b of dialog.querySelectorAll('#results button,#vector-out button'))b.disabled=busy
+  find('#cycles-now').disabled=busy||uploading||!pid();if(window.studioBridge)find('#cycles-now').textContent='配置本机 Blender';for(const b of dialog.querySelectorAll('#results button,#vector-out button'))b.disabled=busy
 
-  find('#cycles-help').textContent=pid()?'按已保存版本渲染主视图':'请先打开项目，或在三案结果卡中拍摄'
+  find('#cycles-help').textContent=window.studioBridge?'在「材质与预览」里点击 Cycles 拍摄。':pid()?'按已保存版本渲染主视图':'请先打开项目，或在三案结果卡中拍摄'
 
   find('#agent-state').textContent=art?'重绘单独使用生图服务':busy?'正在执行任务…':(states[provider.value]||'选择模型后点「测试对话」验证连接')
 
@@ -2161,7 +2201,7 @@ bar64.append(mode)
 
 const guide64=node('dialog','',document.body);guide64.id='guide64'
 
-const enter64=button(bar64,'连接 AI',()=>{source64.value=provider.value||'Codex';paint64();guide64.showModal();if(!local64.ids.Codex)scan64()})
+const enter64=button(bar64,'连接 AI',()=>{if(window.studioBridge){settingsPage(1);return}source64.value=provider.value||'Codex';paint64();guide64.showModal();if(!local64.ids.Codex)scan64()})
 
 const title64=node('div','连接 AI',guide64);button(title64,'关闭',()=>guide64.close())
 
@@ -2205,7 +2245,7 @@ function refresh64(){
 
  populate64(pick64,provider.value);pick64.disabled=busy||provider.value==='DSH';enter64.disabled=busy
 
- const api=[...provider.options].find(o=>o.value==='API');if(api)api.text='自定义 API'
+ const api=[...provider.options].find(o=>o.value==='API');if(api)api.text=(cfg.sharing?.chat?'共享 · ':'')+(cfg.providers?.find(p=>p.id===cfg.activeProvider)?.name||'自定义 API')
 
 }
 
@@ -2285,7 +2325,7 @@ function load64(){
 
 function reset64(){
 
- const list=find('#chat-list60'),ids=(cfg.models64||[]).map(m=>m.id)
+ const list=find('#chat-list60'),ids=((cfg.personal||cfg).models64||[]).map(m=>m.id)
 
  if(list){
 
@@ -2297,7 +2337,7 @@ function reset64(){
 
  }
 
- draft64=new Map((cfg.models64||[]).map(m=>[m.id,m]));load64();sync653()}
+ draft64=new Map(((cfg.personal||cfg).models64||[]).map(m=>[m.id,m]));load64();sync653()}
 
 function collect64(){
 
@@ -2562,7 +2602,7 @@ html body #studio-ai[open] #sheet65{position:fixed;inset:0;margin:auto;padding:0
 
 #studio-ai #sheet65 #nav60{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
 
-#studio-ai #sheet65 #nav60 button:nth-child(3),#studio-ai #sheet65 :is(#relay-settings,#blender-settings)>summary{display:none!important}
+#studio-ai #sheet65 :is(#relay-settings,#blender-settings)>summary{display:none!important}
 
 html body #studio-ai[open] #sheet65 :is(#relay-settings,#blender-settings):not([hidden]){display:block!important}
 
@@ -2668,6 +2708,11 @@ html body #studio-ai[open] #sheet65:has(#relay-settings:not([hidden])){max-heigh
 #studio-ai #sheet65 #model-tabs{display:flex;gap:4px;padding:4px;background:var(--subtle);border-radius:10px;margin-top:10px}
 #studio-ai #model-tabs button{flex:1;padding:8px 3px;border:0;background:transparent;font-size:13px}
 #studio-ai #model-tabs button[aria-pressed=true]{background:var(--hot);color:var(--hot-ink)}
+#studio-ai #relay-settings[data-shared]:not([data-personal])>:not(summary,#shared-services,#relay-state){display:none!important}
+#studio-ai #shared-services{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:12px;background:var(--subtle);border-radius:10px;margin-bottom:12px}
+#studio-ai #shared-services>b,#studio-ai #shared-services>small{grid-column:1/-1}
+#studio-ai #shared-services label{min-width:0;display:grid;gap:4px}
+#studio-ai #shared-services select{width:100%;min-width:0}
 #studio-ai #sheet65 #connections{display:block;margin:10px 0}
 #studio-ai #sheet65 #connections section{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;padding:0;gap:10px 16px}
 #studio-ai #connections section>:is(b,strong,details,small,label:has(#chat-model,#image-model,#vision-model)){grid-column:1/-1}

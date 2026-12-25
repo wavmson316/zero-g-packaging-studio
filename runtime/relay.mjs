@@ -34,19 +34,64 @@ function protect(bytes,reverse=false){
 
 if(fs.existsSync(vault))try{settings=JSON.parse(protect(fs.readFileSync(vault),true).toString('utf8'))}catch{bad=true}
 
+// Members may use administrator services, without ever copying credentials to their own vault.
+const sharedVault=process.env.ZERO_G_MEMBER_PROCESS && process.env.ZERO_G_SHARED_FILE
+const choiceFile=path.join(folder,'model-source.json')
+function source(){
+ if(!sharedVault)return {}
+ try{return JSON.parse(fs.readFileSync(choiceFile,'utf8'))}catch{return {}}
+}
+function sharedConfig(){
+ if(!sharedVault)return {}
+ try{return JSON.parse(fs.readFileSync(sharedVault,'utf8'))}catch{return {}}
+}
+function resolveModels(){
+ const choice=source(), shared=sharedConfig()
+ const providers=shared.providers?.length?shared.providers:shared.chat?.key?[{...shared.chat,id:'legacy',name:'默认中转站'}]:[]
+ const sharedChat=providers.find(p=>p.id===choice.provider)||providers.find(p=>p.id===shared.activeProvider)||providers[0]
+ const sharedImage=shared.image?.key?shared.image:null
+ const chat=choice.chat!=='personal'&&sharedChat?.key?sharedChat:null
+ const image=choice.image!=='personal'?sharedImage:null
+ const config={...settings}
+ if(chat)Object.assign(config,{chat,providers:[chat],activeProvider:chat.id,models64:chat.id===(shared.activeProvider||'legacy')?shared.models64:[],vision:shared.vision})
+ if(image)Object.assign(config,{image,engine:shared.engine||'auto'})
+ return {config,chat,image,sharedImage,providers,choice}
+}
+export function chooseModels(data){
+ if(!sharedVault)throw Error('仅成员可切换共享服务。')
+ const {providers}=resolveModels()
+ const choice={chat:data.chat==='personal'?'personal':'shared',image:data.image==='personal'?'personal':'shared',provider:providers.find(p=>p.id===data.provider)?.id||''}
+ fs.mkdirSync(folder,{recursive:true,mode:0o700})
+ fs.writeFileSync(choiceFile+'.tmp',JSON.stringify(choice),{mode:0o600})
+ fs.renameSync(choiceFile+'.tmp',choiceFile)
+ return preferences()
+}
 // Legacy settings sometimes duplicated the default chat ID.
-function visionOverride(){
+function visionOverride(settings){
  const v=settings.vision
  return v?.model && (v.explicit || v.model!==settings.chat?.model) ? v.model : ''
 }
 
 export function preferences(){
+ const {config,chat,image,sharedImage,providers,choice}=resolveModels()
+ const personal=publicSettings(settings)
+ const current=publicSettings(config)
+ if(!sharedVault)return current
+ if(chat){
+  current.chat.url=''
+  current.providers=current.providers.map(({id,name,model,saved})=>({id,name,model,saved,url:''}))
+ }
+ if(image)current.image.url=''
+ return {...current,personal,sharing:{chat:!!chat,image:!!image,choice,
+  providers:providers.map(({id,name,model})=>({id,name,model})),imageModel:sharedImage?.model||''}}
+}
+function publicSettings(settings){
 
  const mask=o=>({url:o?.url||'',model:o?.model||'',saved:!!o?.key})
  const profiles=Array.isArray(settings.providers)?settings.providers:(settings.chat?.url?[{id:'legacy',name:'默认中转站',...settings.chat}]:[])
  const active=profiles.find(p=>p.id===settings.activeProvider)||profiles[0]
 
- return {dshSaved:!!settings.dshKey,engine:settings.engine||'auto',models64:settings.models64||[],vision:{enabled:settings.vision?.enabled!==false,model:visionOverride()},chat:mask(active||settings.chat),image:mask(settings.image),providers:profiles.map(p=>({id:p.id,name:p.name,url:p.url,model:p.model,saved:!!p.key})),activeProvider:active?.id||'',unreadable:bad}
+ return {dshSaved:!!settings.dshKey,engine:settings.engine||'auto',models64:settings.models64||[],vision:{enabled:settings.vision?.enabled!==false,model:visionOverride(settings)},chat:mask(active||settings.chat),image:mask(settings.image),providers:profiles.map(p=>({id:p.id,name:p.name,url:p.url,model:p.model,saved:!!p.key})),activeProvider:active?.id||'',unreadable:bad}
 
 }
 
@@ -248,7 +293,7 @@ async function draw(cfg,prompt,images,signal){
 
  }
 
- if(settings.engine==='gemini'){
+ if(cfg.imageEngine==='gemini'){
   const parts=[{text:payload.prompt}]
   for(const image of images){
    const bytes=await sharp(image).png().toBuffer()
@@ -259,6 +304,7 @@ async function draw(cfg,prompt,images,signal){
   },signal)
   const picture=response.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data)
   if(!picture)throw Error('Gemini 未返回图片，请检查模型 ID 和生图额度。')
+  fs.mkdirSync(folder,{recursive:true,mode:0o700})
   const output=path.join(folder,'art-'+randomUUID()+'.png')
   await sharp(Buffer.from(picture.inlineData.data,'base64'),{limitInputPixels:40000000}).png().toFile(output)
   return output
@@ -285,6 +331,7 @@ async function draw(cfg,prompt,images,signal){
 
  }else throw Error('图片响应缺少 data[0].b64_json 或 data[0].url。')
 
+ fs.mkdirSync(folder,{recursive:true,mode:0o700})
  const dest=path.join(folder,'art-'+randomUUID()+'.png')
 
  try{
@@ -308,10 +355,10 @@ async function draw(cfg,prompt,images,signal){
 }
 
 export async function relay(kind,prompt,images=[],id64="",onChunk=null,raw=false){
-
+ const {config:settings}=resolveModels()
  const profiles=Array.isArray(settings.providers)?settings.providers:(settings.chat?.url?[{id:'legacy',...settings.chat}]:[])
  const active=kind==='chat'?profiles.find(p=>p.id===settings.activeProvider)||profiles[0]:null
- const cfg={...(active||settings[kind])}
+ const cfg={...(active||settings[kind]),imageEngine:settings.engine}
 
  if(kind==='chat'&&id64){
 
@@ -327,7 +374,7 @@ export async function relay(kind,prompt,images=[],id64="",onChunk=null,raw=false
 
   if(settings.vision?.enabled===false)throw Error('中转站识图已关闭，请在设置启用或选择 Codex。')
 
-  cfg.model=visionOverride()||cfg.model
+  cfg.model=visionOverride(settings)||cfg.model
 
  }
 

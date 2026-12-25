@@ -41,11 +41,18 @@ export async function photograph(engine,signal) {
 export async function renderStudioFrame(engine,camera,signal) {
   if (!LOCAL_BLENDER) throw Error('请下载工程文件并在本机工作台中调用 Blender。');
   const shot=studioShot(engine,camera);
+  const local=globalThis.zgAccount
+  const device=local&&window.zgPreferences.getItem('cycles.device')
+  if(local&&!device)throw Error('请先点击「本机连接」，配对电脑并选择 Blender。')
+  if(local){
+    shot.samples62=Number(window.zgPreferences.getItem('cycles.samples')||48)
+    shot.edge62=Number(window.zgPreferences.getItem('cycles.edge')||1920)
+  }
   const background=engine.scene.background;
   const plate=background.isColor?background.getStyle():background.image;
   const {buffer}=await generateBoxGLB(engine,{meters:true,shot});
   if(buffer.byteLength>100*1024*1024)throw Error('摄影模型超过 100 MB。请减少同框数量或贴图尺寸。');
-  const res=await fetch('/api/blender/render',{method:'POST',headers:{'Content-Type':'application/octet-stream'},signal,body:buffer});
+  const res=await fetch(local?'/api/devices/render?device='+encodeURIComponent(device):'/api/blender/render',{method:'POST',headers:{'Content-Type':'application/octet-stream'},signal,body:buffer});
   if(!res.ok)throw Error((await res.json()).error||'本机渲染失败');
   const error=res.headers.get('X-Box3D-Projection-Error');
   if(error===null)throw Error('本机 Blender 没有返回镜头核对结果。');
@@ -62,5 +69,12 @@ export async function renderStudioFrame(engine,camera,signal) {
     g.drawImage(photo,0,0);photo.close();
     image=await new Promise(resolve=>c.toBlob(resolve));
   }
-  return {image,projectionError:+error};
+  let saved
+  if(local){
+    try{
+      const response=await fetch('/api/save-render',{method:'POST',headers:{'Content-Type':'image/png'},body:image,signal})
+      if(response.ok)saved=(await response.json()).name
+    }catch{signal.throwIfAborted()}
+  }
+  return {image,projectionError:+error,saved};
 }

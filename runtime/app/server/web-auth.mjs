@@ -1,3 +1,6 @@
+import {devices,deviceOf,saveRender,readRenders} from './devices.mjs'
+import {chooseModels} from '../../relay.mjs'
+import {memberMcp} from './member-mcp.mjs'
 import {mediaRequest} from './web-media.mjs'
 import {readFileSync} from 'node:fs'
 import {webRequest} from '../../assistant.mjs'
@@ -8,7 +11,7 @@ import {forwardMember} from './user-workspaces.mjs'
 const worker=process.env.ZERO_G_MEMBER_PROCESS
 const accounts=worker?null:createAccounts()
 const page=readFileSync(new URL('./web-login.html',import.meta.url))
-const home=readFileSync(new URL('../../dist/local/index.html',import.meta.url),'utf8').replace('<script type="module"','<script defer src="/studio-bridge.js?v=users1"></script><script defer src="/studio-assistant.js"></script><script type="module"')
+const home=readFileSync(new URL('../../dist/local/index.html',import.meta.url),'utf8').replace('<script type="module"','<script defer src="/studio-bridge.js?v=devices1"></script><script defer src="/studio-assistant.js"></script><script type="module"')
 const ui=readFileSync(new URL('../../assistant-ui.js',import.meta.url),'utf8').split(';if(window.top===window&&location.origin===')[0]
   .replace(" || location.origin!=='http://127.0.0.1:58176'",'')
   .replaceAll('window.chrome.webview','window.studioBridge')
@@ -17,7 +20,7 @@ const ui=readFileSync(new URL('../../assistant-ui.js',import.meta.url),'utf8').s
   .replace('正在加密保存','正在保存').replace('其他 Windows 账户的密钥无法使用','无法读取 NAS 配置')
   .replace('点击设备授权查看机器码或输入激活码。','局域网版 · 请在模型与中转站配置 API。')
   .replace("license63.id='zgLicense63'","license63.hidden=true")
-  .replace("['常规','模型与中转站','Blender']","['常规','模型与中转站']")
+
 const accountPage=readFileSync(new URL('./user-management.html',import.meta.url),'utf8')
 const scopeScript=readFileSync(new URL('./account-scope.js',import.meta.url),'utf8')
 async function bodyOf(req,max){
@@ -42,8 +45,18 @@ async function handle(req,res,next){
  if(worker){
   if(!local||req.headers['x-zg-worker']!==worker||!url.startsWith('/api/'))return json(403,{error:'需要个人工作区授权。'})
  }else{
+  const auth=deviceOf(req,accounts)
+  if(url==='/api/member-mcp'){
+   if(!auth||req.method!=='POST'||req.headers.origin)return json(403,{error:'请先配对 MCP 设备。'})
+   req.zgMcp='http://'+req.headers.host
+   if(auth.actor.role==='member')return forwardMember(auth.actor,req,res,json)
+   return memberMcp(req,res,req.zgMcp)
+  }
   const actor=accounts.session(req)
   if(req.headers['x-zg-account']&&actor&&req.headers['x-zg-account']!==actor.id)return json(409,{error:'登录账号已切换，请刷新页面。'})
+  if(url.startsWith('/api/devices/'))return devices(req,res,actor,auth,json,accounts)
+  if(url==='/devices')return html(actor?readFileSync(new URL('./devices.html',import.meta.url)):page)
+
   if(url==='/api/me'&&req.method==='GET')return json(200,accounts.info(actor))
   if(url==='/api/account'||url==='/api/users'){
    if(!post)return json(403,{error:'来源无效'})
@@ -70,6 +83,20 @@ async function handle(req,res,next){
    return next()
   }
  }
+ if(url==='/api/member-mcp'){
+  if(!worker||!req.headers['x-zg-mcp-origin']||req.method!=='POST')return json(403,{error:'请先配对 MCP 设备。'})
+  return memberMcp(req,res,req.headers['x-zg-mcp-origin'])
+ }
+ if(url==='/api/model-source'){
+  if(!worker||!post)return json(403,{error:'仅成员可切换服务'})
+  return json(200,chooseModels(await bodyOf(req,4096)))
+ }
+ if(url==='/api/renders'&&req.method==='GET')return readRenders(req,res,json)
+ if(url==='/api/save-render'){
+  if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host)return json(403,{error:'来源无效'})
+  return saveRender(req,json)
+ }
+ if(url.startsWith('/api/blender/'))return json(400,{error:'请在「本机连接」中选择 Blender。'})
  if(url==='/api/studio-assistant'){
   if(!post)return json(403,{error:'来源无效'})
   const data=await bodyOf(req,24000000)

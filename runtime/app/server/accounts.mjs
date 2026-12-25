@@ -1,3 +1,4 @@
+import {revokeDevices} from './devices.mjs'
 import {randomBytes, scrypt, timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {existsSync,mkdirSync,readFileSync,writeFileSync,renameSync} from 'node:fs'
@@ -39,7 +40,13 @@ export function createAccounts(){
   }
  }
  const registration=()=>!!admin&&db.registration
+ function active(id){
+  if(id==='admin'&&admin)return {user:'admin',id,role:'admin'}
+  const row=db.users.find(u=>u.id===id&&u.state==='active')
+  return row?{user:row.user,id,role:'member',directory:row.directory}:null
+ }
  function invalidate(name){
+  revokeDevices(name==='admin'?'admin':find(name).id)
   for(const [key,record] of sessions)if(record.user===name)sessions.delete(key)
  }
  function session(req){
@@ -66,7 +73,7 @@ export function createAccounts(){
   if(body.action==='approve'){
    const name=row.user+'-'+row.id.slice(0,8)
    const base=path.join(data,'Users',name)
-   for(const dir of ['Projects','Materials','Assistant','Studio'])mkdirSync(path.join(base,dir),options)
+   for(const dir of ['Projects','Materials','Assistant','Studio','MCP-Inbox','Renders'])mkdirSync(path.join(base,dir),options)
    row.directory=name
   }
   row.state=step[1];row.updated=Date.now()
@@ -123,7 +130,7 @@ export function createAccounts(){
   res.setHeader('Set-Cookie',cookie+'='+key+'; Path=/; Max-Age=43200; HttpOnly; SameSite=Strict')
   return json(200,{ok:true,id:isAdmin?'admin':row.id})
  }
- return {session,manage,account,registration,info:actor=>({registration:registration(),initialized:!!admin,
+ return {active,session,manage,account,registration,info:actor=>({registration:registration(),initialized:!!admin,
   user:actor?.user,role:actor?.role,id:actor?.id,directory:actor?.directory,
   pending:actor?.role==='admin'?db.users.filter(u=>u.state==='pending').length:undefined})}
 }

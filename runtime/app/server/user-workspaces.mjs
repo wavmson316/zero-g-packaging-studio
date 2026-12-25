@@ -17,7 +17,7 @@ function workspace(actor){
  if(workers.has(actor.id))return workers.get(actor.id)
  if(!actor.directory||path.basename(actor.directory)!==actor.directory||actor.directory!==actor.user+'-'+actor.id.slice(0,8))throw Error('无效目录')
  const secret=randomBytes(32).toString('hex')
- const env={...process.env,OPENBOX3D_DATA_DIR:path.join(root,actor.directory,'Projects'),OPENBOX3D_PORT:'0',ZERO_G_HOST:'127.0.0.1',ZERO_G_CONTAINER_MCP:'0',ZERO_G_MEMBER_PROCESS:secret}
+ const env={...process.env,OPENBOX3D_DATA_DIR:path.join(root,actor.directory,'Projects'),OPENBOX3D_PORT:'0',ZERO_G_HOST:'127.0.0.1',ZERO_G_CONTAINER_MCP:'0',ZERO_G_MEMBER_PROCESS:secret,ZERO_G_SHARED_FILE:path.join(path.dirname(root),'Assistant','providers.json')}
  delete env.ZERO_G_WEB_PASSWORD;delete env.ZERO_G_INITIAL_PASSWORD
  const child=fork(new URL('./index.mjs',import.meta.url),[],{env,execArgv:[],windowsHide:true,stdio:['ignore','ignore','inherit','ipc']})
  const entry={process:child,secret,last:Date.now(),count:0}
@@ -51,6 +51,7 @@ export async function forwardMember(actor,req,res,json){
   const port=await entry.ready
   if(res.destroyed)return
   const headers={'x-zg-worker':entry.secret}
+  if(req.zgMcp)headers['x-zg-mcp-origin']=req.zgMcp
   for(const name of ['content-type','content-length','if-match','if-none-match','accept','range'])if(req.headers[name])headers[name]=req.headers[name]
   if(req.headers.origin)headers.origin='http://127.0.0.1:'+port
   const out=request({host:'127.0.0.1',port,path:req.url,method:req.method,headers},reply=>{

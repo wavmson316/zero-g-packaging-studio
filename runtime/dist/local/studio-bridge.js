@@ -7,7 +7,7 @@
   const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
   window.studioBridge={addEventListener:events.addEventListener.bind(events),async postMessage(data){
     if(typeof data==='string'){
-      if(data==='mcp')alert('外部 MCP 需要管理员在 Docker 中启用连接。请在电脑上的 Codex 或 WorkBuddy 中配置标准输入输出连接，再让助手用 box3d_context 查看并绑定当前项目。图片可放入 NAS 的 MCP-Inbox 文件夹。详见 WEB-DEPLOY.md。')
+      if(data==='mcp')window.open('/devices','_blank','noopener')
       if(data==='archive'||data==='directory')window.openDesignMedia?.()
       return
     }
