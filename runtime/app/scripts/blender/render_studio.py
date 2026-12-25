@@ -1,6 +1,7 @@
 """Render a static, metre-scale Box3D GLB in a local product studio."""
 import json
 import math
+import os
 from pathlib import Path
 import sys
 
@@ -78,7 +79,8 @@ else:
 scene.render.engine = 'CYCLES'
 scene.cycles.device = 'CPU'
 prefs = bpy.context.preferences.addons['cycles'].preferences
-for backend in ('METAL', 'OPTIX', 'HIP', 'CUDA'):
+backends = () if os.environ.get('ZERO_G_CYCLES_CPU') == '1' else ('METAL', 'OPTIX', 'HIP', 'CUDA')
+for backend in backends:
     try:
         prefs.compute_device_type = backend
     except TypeError:

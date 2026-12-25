@@ -56,11 +56,13 @@ def prepare():
             scene.timeline_markers.new('折叠中', frame=(scene.frame_start + scene.frame_end) // 2)
             scene.timeline_markers.new('成型', frame=scene.frame_end)
 
+        frames = []
         def bounds():
             bpy.context.view_layer.update()
             graph = bpy.context.evaluated_depsgraph_get()
             evaluated = [obj.evaluated_get(graph) for obj in meshes]
             points = [obj.matrix_world @ Vector(corner) for obj in evaluated for corner in obj.bound_box]
+            frames.append((scene.frame_current, points))
             return (Vector(tuple(min(point[i] for point in points) for i in range(3))),
                     Vector(tuple(max(point[i] for point in points) for i in range(3))))
 
@@ -104,6 +106,59 @@ def prepare():
                 region.view_distance = max(extent.length * 1.8, 0.01)
                 region.view_rotation = Quaternion((0.880476, 0.279849, 0.115917, 0.364705)).normalized()
                 region.view_perspective = 'PERSP'
+        # Keep the packaging meshes and their original transform/shape-key tracks.
+        # The same orthographic frame covers both the flat dieline and the folded box.
+        span = max(extent.length, 0.001)
+        scene.render.engine = 'CYCLES'
+        scene.cycles.samples = 48
+        scene.cycles.use_denoising = True
+        scene.render.resolution_x = scene.render.resolution_y = 1920
+        scene.render.resolution_percentage = 100
+        scene.render.image_settings.file_format = 'PNG'
+        scene.render.filepath = '//Cycles-'
+        rig = bpy.data.collections.new('产品摄影棚')
+        scene.collection.children.link(rig)
+
+        def place(name, data, offset):
+            obj = bpy.data.objects.new(name, data)
+            rig.objects.link(obj)
+            obj.location = center + Vector(offset) * span
+            obj.rotation_euler = (center - obj.location).to_track_quat('-Z', 'Y').to_euler()
+            obj.hide_select = True
+            return obj
+
+        camera = bpy.data.cameras.new('包装全景')
+        camera.type = 'ORTHO'
+        camera.ortho_scale = span * 1.12
+        camera.clip_start = 0.0001
+        camera.clip_end = max(100, span * 10)
+        scene.camera = place('包装全景', camera, (1.7, -2.4, 1.9))
+        # Track the apparent centre in camera space, independently of the box rig.
+        rotation = scene.camera.rotation_euler.to_matrix()
+        inverse = rotation.transposed()
+        for number, corners in frames:
+            projected = [inverse @ (p - center) for p in corners]
+            left, right = min(p.x for p in projected), max(p.x for p in projected)
+            bottom, top = min(p.y for p in projected), max(p.y for p in projected)
+            scene.camera.location = center + rotation @ Vector(((left + right) / 2, (top + bottom) / 2, span * 4))
+            camera.ortho_scale = max(right - left, top - bottom, 0.001) * 1.28
+            if animated:
+                scene.camera.keyframe_insert(data_path="location", frame=number)
+                camera.keyframe_insert(data_path="ortho_scale", frame=number)
+        for name, offset, power, size in [
+            ('主光', (-1.1, -1.3, 1.7), 95, 1.5),
+            ('补光', (1.4, -0.7, 0.8), 40, 1.2),
+            ('轮廓光', (0.4, 1.1, 1.5), 75, 0.9),
+        ]:
+            lamp = bpy.data.lights.new(name, 'AREA')
+            lamp.energy = power * span ** 2
+            lamp.size = size * span
+            place(name, lamp, offset)
+        scene.world = bpy.data.worlds.new('柔光背景')
+        scene.world.color = (0.55, 0.55, 0.55)
+        if animated:
+            scene.frame_set(scene.frame_end)
+        bpy.ops.file.pack_all()
         bpy.ops.wm.save_as_mainfile(filepath=blend_path)
         report({'ok': True, 'filepath': blend_path, 'glbPath': input_path,
                 'dimensionsMm': {axis: round(initial_extent[i] * 1000, 3) for i, axis in enumerate(('x', 'y', 'z'))},

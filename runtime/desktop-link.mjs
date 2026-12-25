@@ -10,7 +10,8 @@ import {once} from 'node:events'
 
 const scripts=/*STUDIO_SCRIPTS*/null
 const server=/*STUDIO_SERVER*/null
-const [mode,profileArg,...options]=process.argv.slice(2)
+const [action,profileArg,...options]=process.argv.slice(2)
+const mode=action==='auto'?'pair':action
 const profile=profileArg||(mode==='pair'?randomUUID().slice(0,12):'')
 if(!server||!scripts)throw Error('请从已登录的网页「本机连接」下载连接程序。')
 if(!/^[a-zA-Z0-9_-]{1,48}$/.test(profile))throw Error('请使用网页生成的配置名称。')
@@ -73,10 +74,38 @@ async function candidates(extra){
  }
  return [...paths].slice(0,20)
 }
-async function render(bytes,executable,job){
+async function openProject(bytes,executable,job){
+ const root=path.join(os.homedir(),'ZeroG','Blender')
+ await fs.mkdir(root,{recursive:true,mode:0o700})
+ const folder=await fs.mkdtemp(path.join(root,'Packaging-'+new Date().toISOString().slice(0,10)+'-'))
+ const input=path.join(folder,'box.glb'),report=path.join(folder,'result.json'),script=path.join(folder,'import_box.py')
+ try{
+  await fs.writeFile(input,bytes,{mode:0o600})
+  await fs.writeFile(script,scripts['import_box.py'],{mode:0o600})
+  const args=['--background','--factory-startup','--disable-autoexec','--python-exit-code','2','--python',script,'--',input,report]
+  const child=spawn(executable,args,{cwd:folder,windowsHide:true,stdio:'ignore'})
+  job.cancel=()=>child.kill('SIGKILL')
+  const timer=setTimeout(job.cancel,220000)
+  let code
+  try{[code]=await once(child,'close')}finally{clearTimeout(timer);job.cancel=null}
+  const result=JSON.parse(await fs.readFile(report,'utf8').catch(()=>'{}'))
+  if(code!==0||!result.ok)throw Error('Blender 导入失败，请检查模型或 Blender 版本。')
+  const file=path.join(folder,'current-box.blend')
+  if(!(await fs.stat(file)).isFile())throw Error('没有生成 Blender 工程。')
+  const gui=spawn(executable,['--disable-autoexec',file],{cwd:folder,detached:true,stdio:'ignore'})
+  await once(gui,'spawn')
+  gui.unref()
+  console.log('已打开工程',file)
+  await post('finish?job='+job.id,{opened:true,animated:result.animation?.available===true})
+ }finally{
+  for(const file of [script,input,report])await fs.rm(file,{force:true}).catch(()=>{})
+ }
+}
+async function render(bytes,executable,job,open=false){
  if(bytes.length>100*1024*1024||bytes.length<20||bytes.toString('ascii',0,4)!=='glTF'||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==bytes.length||bytes.readUInt32LE(16)!==0x4e4f534a)throw Error('无效的 GLB 文件。')
  const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))
  if([...(doc.buffers||[]),...(doc.images||[])].some(item=>item.uri&&!/^data:/.test(item.uri)))throw Error('模型不可引用本机或外部文件。')
+ if(open)return openProject(bytes,executable,job)
  const node=doc.nodes?.find(n=>n.extras?.box3dStudio)||doc.scenes?.find(n=>n.extras?.box3dStudio)
  const shot=JSON.parse(node?.extras?.box3dStudio||'null')
  if(shot?.version!==1||!shot.camera)throw Error('模型缺少工作台镜头。')
@@ -91,15 +120,28 @@ async function render(bytes,executable,job){
   }
   const input=path.join(temp,'box.glb'),output=path.join(temp,'studio.png')
   await fs.writeFile(input,bytes)
-  const child=spawn(executable,['--background','--factory-startup','--disable-autoexec','--python-exit-code','2','--python',path.join(folder,'render_studio.py'),'--',input,output],{stdio:['ignore','pipe','pipe'],windowsHide:true,cwd:os.tmpdir()})
-  let last=''
-  const outputLine=chunk=>{last=(last+chunk.toString()).slice(-1800)}
-  child.stdout.on('data',outputLine);child.stderr.on('data',outputLine)
-  job.cancel=()=>child.kill('SIGKILL')
-  const timer=setTimeout(job.cancel,870000)
-  let code
-  try{[code]=await once(child,'close')}finally{clearTimeout(timer);job.cancel=null}
-  if(code!==0){console.error(last);throw Error('Cycles 未完成，请查看电脑连接程序中的 Blender 日志。')}
+  const args=['--background','--factory-startup','--disable-autoexec','--python-exit-code','2','--python',path.join(folder,'render_studio.py'),'--',input,output]
+  const deadline=Date.now()+870000
+  for(const cpu of [false,true]){
+   const env=cpu?{...process.env,ZERO_G_CYCLES_CPU:'1'}:process.env
+   const child=spawn(executable,args,{env,stdio:['ignore','pipe','pipe'],windowsHide:true,cwd:os.tmpdir()})
+   let last='',gpuMemoryError=false
+   const outputLine=chunk=>{
+    last=(last+chunk.toString()).slice(-1800)
+    if(/out of GPU memory|CUDA_ERROR_OUT_OF_MEMORY|HIP_ERROR_OUT_OF_MEMORY/i.test(last))gpuMemoryError=true
+   }
+   child.stdout.on('data',outputLine);child.stderr.on('data',outputLine)
+   job.cancel=()=>child.kill('SIGKILL')
+   const timer=setTimeout(job.cancel,deadline-Date.now())
+   let code,signal
+   try{[code,signal]=await once(child,'close')}finally{clearTimeout(timer);job.cancel=null}
+   if(code===0)break
+   if(cpu||signal||!gpuMemoryError||Date.now()>=deadline){
+    console.error(last)
+    throw Error('Cycles 未完成，请查看电脑连接程序中的 Blender 日志。')
+   }
+   console.log('显存不足，正在改用 CPU 重新渲染…')
+  }
   const report=JSON.parse(await fs.readFile(path.join(temp,'studio.json'),'utf8'))
   if(!Number.isFinite(report.maxErrorPx))throw Error('缺少镜头核对结果。')
   await api('devices/finish?job='+job.id,{method:'POST',headers:{'Content-Type':'image/png','X-Box3D-Projection-Error':String(report.maxErrorPx)},body:await fs.readFile(output)})
@@ -141,14 +183,15 @@ async function listen(){
  process.once('SIGINT',()=>{job?.cancel?.();process.exit(0)})
  for(;;){
   try{
-   const r=await post('poll',{paths,answered})
+   const r=await post('poll',{paths,answered,open:true})
    const id=r.headers.get('x-job')
    if(id){
     const target=decodeURIComponent(r.headers.get('x-blender')||'')
     if(!paths.includes(target))throw Error('未批准此 Blender 路径')
     const bytes=Buffer.from(await r.arrayBuffer())
-    job={id};console.log('正在调用 Blender Cycles…')
-    render(bytes,target,job).catch(async e=>{
+    const open=r.headers.get('x-operation')==='open'
+    job={id};console.log(open?'正在打开 Blender 工程…':'正在调用 Blender Cycles…')
+    render(bytes,target,job,open).catch(async e=>{
      console.error(e.message)
      await post('finish?job='+id,{error:e.message}).catch(()=>{})
     }).finally(()=>{if(job?.id===id)job=null})
@@ -164,7 +207,9 @@ async function listen(){
   await sleep(2200)
  }
 }
-if(mode==='pair'){
+const resume=action==='auto'&&await fs.stat(file).catch(e=>{if(e.code!=='ENOENT')throw e})
+if(mode==='pair'&&!resume){
+ console.log('连接服务器',server)
  const rl=createInterface({input:process.stdin,output:process.stdout})
  const code=await rl.question('请输入网页「本机连接」中生成的配对码：')
  rl.close()
@@ -172,12 +217,12 @@ if(mode==='pair'){
  if(await fs.stat(file).catch(()=>null))throw Error('此配置已存在，请用新名称配对。')
  config=await (await post('pair',{code:code.trim(),name:os.hostname(),profile,script,node:process.execPath})).json()
  await fs.writeFile(file,JSON.stringify({...config,server}),{mode:0o600,flag:'wx'})
- console.log('下次启动',JSON.stringify(process.execPath),JSON.stringify(script),'start',profile)
+ if(action!=='auto')console.log('下次启动',JSON.stringify(process.execPath),JSON.stringify(script),'start',profile)
  await listen()
 }else{
  config=JSON.parse(await fs.readFile(file,'utf8'))
  if(config.server!==server)throw Error('此配置属于另一台服务器。')
  if(mode==='mcp')await mcp()
- else if(mode==='start')await listen()
+ else if(mode==='start'||resume)await listen()
  else throw Error('请选择 pair、start 或 mcp。')
 }

@@ -818,7 +818,6 @@ html body #studio-ai[open] #row63 #go{background:var(--hot);color:var(--hot-ink)
 
  ;['常规','模型与中转站','Blender'].forEach((text,i)=>button(nav60,text,()=>settingsPage(i)))
 
- button(nav60,'返回 AI 设计',()=>{exitSettings();window.openStudioAI()})
 
  dialog.addEventListener('close',exitSettings)
 

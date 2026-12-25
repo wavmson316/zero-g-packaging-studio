@@ -11,7 +11,7 @@ button,a,summary{cursor:pointer}button:hover,a:hover{border-color:#cefa55}.actio
 label{flex:1;min-width:150px}pre{padding:13px;border-radius:9px;background:#17191a;color:#dde6de;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;line-height:1.55;font-size:13px}
 #msg{color:#ffcd9d;overflow-wrap:anywhere}#msg.ok{color:#cefa55}#code{font:16px monospace;user-select:all;overflow-wrap:anywhere}
 [hidden]{display:none!important}.sub{color:#aab1ae;font-size:13px}summary{font-weight:550}.row button{flex:none}
-details{margin-top:12px}#status{font-size:13px}#pair{margin:14px 0 6px}#pair a{display:inline-block}small{color:#b4bbb8}
+details{margin-top:12px}#status{font-size:13px}#pair{margin:14px 0 6px}#pair a,#macDownload a{display:inline-block}small{color:#b4bbb8}
 @media(max-width:600px){section{padding:15px}main{margin:14px auto}h1{font-size:22px}}
 </style></head>
 <body><main>
@@ -20,11 +20,23 @@ details{margin-top:12px}#status{font-size:13px}#pair{margin:14px 0 6px}#pair a{d
 <p>连接电脑上的 AI 客户端和 Blender。工程、素材和成图保存在当前账号的个人目录。</p>
 <section><div class="row"><h2>我的电脑</h2><button id="refresh">刷新状态</button></div>
 <div class="row" id="paired" hidden><label><select aria-label="选择配对电脑" id="pc"></select></label><span id="status"></span><button id="revoke">解除配对</button></div>
+<div id="update" hidden><p>一键打开工程需要新版连接程序。请关闭旧连接窗口，在原电脑下载并启动更新，保留已有配对。</p>
+<a id="upgrade">下载新版连接程序</a></div>
 <details id="setup"><summary>配对新电脑</summary>
-<p>电脑需安装 Node.js 22 或更新版本。将连接程序保存在固定目录，在该目录打开终端。</p>
-<div class="row" id="pair"><a href="/api/devices/helper" download="zero-g-link.mjs">1　下载连接程序</a><a href="/api/devices/launcher" download="zero-g-link.cmd">Windows 一键启动</a><button id="new" class="action">2　生成配对码</button><code id="code"></code></div>
-<pre>Windows 双击 zero-g-link.cmd。Mac 或终端用户运行：node zero-g-link.mjs pair</pre>
-<p>3　启动后，在窗口提示时粘贴配对码。配对码 5 分钟内有效，仅可使用一次。配对后此电脑可使用你的工程和模型额度，请勿将配对码或本机配置文件发给别人。</p>
+<p id="nodeHelp">Windows 版需要 <a href="https://nodejs.org/" target="_blank" rel="noopener noreferrer">Node.js 22 或更新版本</a>。</p>
+<p id="macHelp" hidden>先把 Blender.app 放进「应用程序」。启动器使用 Blender 自带的 Python，无需安装 Node.js。</p>
+<div id="macDownload" hidden><a href="/api/devices/mac" download="ZeroG-Link-Mac.tar">下载 Mac 启动器</a>
+<p>双击下载的 .tar 文件解开，再双击 ZeroG-Link.command。首次连接时复制下方配对码，在弹出的窗口按 ⌘V 粘贴并回车。以后双击同一个启动器即可重连。</p></div>
+<div class="row" id="pair"><a id="win" href="/api/devices/launcher" download="zero-g-link.cmd">下载 Windows 启动器</a><button id="new" class="action">生成配对码</button><code id="code"></code></div>
+<p id="windows">双击下载的 .cmd 文件，核对服务器地址，粘贴配对码并按回车。下次双击同一文件即可重连。</p>
+<details id="mac"><summary>其他下载方式</summary>
+<a id="macAlt" href="/api/devices/mac" download="ZeroG-Link-Mac.tar">下载 Mac 启动器</a>
+<p id="macAltHelp">Mac 双击解开 .tar，再双击 ZeroG-Link.command，使用 Blender 自带的 Python。</p>
+<p>已有 Node.js 22 或更新版本的电脑也可使用终端脚本。</p>
+<a href="/api/devices/helper" download="zero-g-link.mjs">下载连接脚本</a>
+<p>将脚本保存在固定目录，在该目录打开终端，运行以下命令并输入配对码。</p>
+<pre>node zero-g-link.mjs pair</pre></details>
+<p>配对码 5 分钟内有效，仅可使用一次。配对后此电脑可使用你的工程和模型额度，请勿分享配对码或本机配置文件。</p>
 <small>仅在可信网络使用。设备授权 90 天，改密、停用账号或解除配对后失效。</small></details>
 <p id="msg" role="status"></p></section>
 <div id="settings" hidden>
@@ -67,6 +79,11 @@ async function loadRenders(){
  }
 }
 const $=id=>document.getElementById(id)
+if(/Mac/.test(navigator.platform)){
+ $('win').hidden=$('windows').hidden=$('nodeHelp').hidden=true
+ $('macAlt').hidden=$('macAltHelp').hidden=true
+ $('macHelp').hidden=$('macDownload').hidden=false
+}
 let me,rows=[],prefix='',current=''
 const note=(s,ok=false)=>{$('msg').textContent=s;$('msg').className=ok?'ok':''}
 async function request(op,body,id){
@@ -77,14 +94,24 @@ async function request(op,body,id){
  return d
 }
 function show(){
- const pc=rows.find(d=>d.id===current)||rows[0]
+ const available=rows.filter(d=>d.online&&d.path&&d.paths.includes(d.path))
+ const pc=rows.find(d=>d.id===current)||(available.length===1?available[0]:rows[0])
  $('paired').hidden=$('settings').hidden=!pc
- if(!pc){$('setup').open=true;return}
+ if(!pc){$('update').hidden=true;$('setup').open=true;return}
  current=pc.id
  $('pc').value=pc.id
- $('status').className=pc.online?'ok':'sub'
- $('status').textContent=pc.online?'渲染在线':'渲染程序离线'
- const choices=pc.paths.length?pc.paths:(pc.path?[pc.path]:[])
+ $('update').hidden=pc.open||!pc.online
+ const format=pc.script.endsWith('.py')?'mac':pc.script.endsWith('.mjs')&&/^[a-z]:/i.test(pc.script)?'launcher':'helper'
+ $('upgrade').href='/api/devices/'+format+'?device='+encodeURIComponent(pc.id)
+ $('upgrade').textContent=format==='mac'?'更新 Mac 启动器':format==='launcher'?'更新 Windows 启动器':'下载新版连接脚本'
+ const ready=pc.online&&pc.paths.includes(pc.path)
+ $('status').textContent=!pc.online?'渲染程序离线':ready?'Blender 已连接':pc.paths.length?'请选择 Blender 并保存':'已连接，未检测到 Blender'
+ $('status').className=ready?'ok':'sub'
+ if(ready&&available.length===1&&!rows.some(p=>p.id===localStorage.getItem(prefix+'cycles.device'))){
+  localStorage.setItem(prefix+'cycles.device',pc.id)
+  $('saved').textContent='已自动选中，可返回工作台拍摄。'
+ }
+ const choices=pc.online?pc.paths:(pc.path?[pc.path]:[])
  $('blender').replaceChildren(...choices.map(p=>new Option(p,p)))
  if(!choices.length)$('blender').add(new Option('请启动本机连接程序并检测 Blender',''))
  if(choices.includes(pc.path))$('blender').value=pc.path
@@ -92,7 +119,7 @@ function show(){
  $('config').textContent=JSON.stringify({mcpServers:{'zero-g':cfg}},null,2)
  $('toml').textContent='[mcp_servers.zero-g]\ncommand = '+JSON.stringify(cfg.command)+'\nargs = '+JSON.stringify(cfg.args)+'\ntool_timeout_sec = 900'
  $('dsh').textContent=["- id: mcp-zero-g","  name: '@deepseek-ai/dsh-mcp-client'","  config:","    serverName: zero-g","    transport: stdio","    toolCallTimeoutMs: 900000","    command: "+JSON.stringify(cfg.command),"    args: "+JSON.stringify(cfg.args)].join('\n')
- $('start').textContent='node zero-g-link.mjs start '+pc.profile
+ $('start').textContent=JSON.stringify(pc.node)+' '+JSON.stringify(pc.script)+' start '+pc.profile
  $('save').disabled=!pc.online||!choices.length
 }
 async function refresh(){
@@ -105,23 +132,39 @@ $('load').onclick=run(loadRenders)
 $('refresh').onclick=run(refresh)
 $('pc').onchange=()=>{current=$('pc').value;$('saved').textContent='';show()}
 $('new').onclick=run(async()=>{
+ if($('code').textContent){
+  const range=document.createRange()
+  range.selectNodeContents($('code'));getSelection().removeAllRanges();getSelection().addRange(range)
+  if(navigator.clipboard)await navigator.clipboard.writeText($('code').textContent)
+  else if(!document.execCommand('copy'))throw Error('配对码已选中，请手动复制。')
+  note('配对码已复制，请粘贴到连接程序。',true)
+  return
+ }
  const {code}=await request('code',{})
  $('code').textContent=code
+ $('new').textContent='复制配对码'
  const old=rows.map(d=>d.id)
  let n=0
  const timer=setInterval(async()=>{
-  if(++n>=75||$('code').textContent!==code){clearInterval(timer);if($('code').textContent===code)$('code').textContent='';return}
+  if(++n>=75||$('code').textContent!==code){clearInterval(timer);if($('code').textContent===code){$('code').textContent='';$('new').textContent='生成配对码'}return}
   try{
    await refresh()
    const added=rows.find(d=>!old.includes(d.id)&&d.online)
-   if(added){clearInterval(timer);$('code').textContent='';current=added.id;show();$('setup').open=false;note('电脑已配对，请选择 Blender 并保存设置。',true)}
-  }catch{clearInterval(timer)}
+   if(added){
+    clearInterval(timer);$('code').textContent='';$('new').textContent='生成配对码'
+    current=added.id;show();$('setup').open=false
+    const ready=added.paths.includes(added.path)
+    if(ready)localStorage.setItem(prefix+'cycles.device',current)
+    note(ready?'配对成功，返回工作台即可拍摄。':'电脑已配对，请检查 Blender 安装路径。',ready)
+   }
+  }catch{note('暂时无法刷新配对状态，正在重试。')}
  },4000)
 })
 $('addpath').onclick=run(async()=>{
  const id=current
  const before=rows.find(d=>d.id===id)?.paths||[]
- await request('path',{path:$('manual').value},id)
+ const input=$('manual').value.trim()
+ await request('path',{path:input},id)
  $('pathresult').textContent='请在电脑的连接程序窗口中输入 YES，等待检测完成。'
  let n=0
  const timer=setInterval(async()=>{
@@ -132,8 +175,10 @@ $('addpath').onclick=run(async()=>{
     clearInterval(timer)
     await refresh()
     const added=pc.paths.find(p=>!before.includes(p))
-    if(added)$('blender').value=added
-    $('pathresult').textContent=added?'已添加，请保存渲染设置。':'没有新增路径，请检查程序位置和本机确认状态。'
+    const normalize=p=>p.replaceAll('\\','/').replace(/\/+$/,'')
+    const existing=pc.paths.find(p=>normalize(p)===normalize(input)||normalize(p)===normalize(input)+'/blender.exe'||normalize(p)===normalize(input)+'/Contents/MacOS/Blender')
+    if(added||existing)$('blender').value=added||existing
+    $('pathresult').textContent=added?'已添加，请保存渲染设置。':existing?'此路径已在列表中，已为你选中。':'没有新增路径，请检查程序位置和本机确认状态。'
    }
   }catch{clearInterval(timer)}
  },3000)

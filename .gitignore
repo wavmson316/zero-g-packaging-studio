@@ -12,3 +12,6 @@
 *.mp4
 /nas-data/
 /.env
+
+__pycache__/
+*.pyc

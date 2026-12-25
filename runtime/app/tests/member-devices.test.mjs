@@ -46,7 +46,8 @@ test('member devices use shared models but never share projects, render output o
    const r=await fetch(origin+route,{headers:{origin,cookie,'Content-Type':'application/json'},method:body?'POST':'GET',body:Buffer.isBuffer(body)?body:body?JSON.stringify(body):undefined})
    if(r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0]
    assert.equal(r.status,status,route)
-   if(route==='/api/devices/helper')return r.text()
+   if(route==='/api/devices/mac')return Buffer.from(await r.arrayBuffer())
+   if(route==='/api/devices/helper'||route==='/api/devices/launcher')return r.text()
    return JSON.parse((await r.text()).trim().split('\n').at(-1))
   }
  }
@@ -76,10 +77,46 @@ test('member devices use shared models but never share projects, render output o
  assert.equal((await bob(ai,{action:'detect'})).config.chat.model,'private-b')
  const {code}=await alice('/api/devices/code',{})
  const paired=await browser()('/api/devices/pair',{code,name:'test-pc',profile:'sample'})
+ const deviceRequest=(op,body)=>fetch(origin+'/api/devices/'+op,{
+  method:'POST',headers:{Authorization:'Bearer '+paired.token,'Content-Type':'application/json'},body:JSON.stringify(body)
+ })
+ const devicePath='/api/devices/open?device='+paired.id
+ const paths=['/Applications/Blender.app/Contents/MacOS/Blender']
+ const model=Buffer.from('glTF-open-project')
+ await deviceRequest('poll',{paths})
+ await alice(devicePath,model,400)
+ await deviceRequest('poll',{paths,open:true})
+ await bob(devicePath,model,400)
+ const delivery=alice(devicePath,model)
+ let packet
+ for(let i=0;i<25;i++){
+  await new Promise(r=>setTimeout(r,40))
+  packet=await deviceRequest('poll',{paths,open:true})
+  if(packet.headers.has('x-job'))break
+ }
+ assert.equal(packet.headers.get('x-operation'),'open')
+ assert.deepEqual(Buffer.from(await packet.arrayBuffer()),model)
+ const job=packet.headers.get('x-job')
+ assert.equal((await deviceRequest('finish?job='+job,{opened:true,animated:true})).status,200)
+ assert.ok((await delivery).animation.available)
+ assert.equal((await deviceRequest('finish?job='+job,{opened:true})).status,400)
  await browser()('/api/devices/pair',{code,name:'test-pc'},400)
  assert.equal((await bob('/api/devices/list')).devices.length,0)
  const helper=path.join(base,'zero-g-link.mjs')
- await writeFile(helper,await alice('/api/devices/helper'))
+ const source=await alice('/api/devices/helper')
+ const launcher=await alice('/api/devices/launcher')
+ await browser()('/api/devices/mac',undefined,401)
+ const mac=await alice('/api/devices/mac')
+ const command=mac.toString('utf8',512,512+parseInt(mac.toString('ascii',124,136),8))
+ assert.equal(mac.toString('ascii',0,18),'ZeroG-Link.command')
+ assert.equal(parseInt(mac.toString('ascii',100,108),8)&0o111,0o111)
+ assert.ok(command.startsWith('#!/bin/bash\n'))
+ assert.ok(command.includes('SERVER = '+JSON.stringify(origin)))
+ assert.ok(command.includes('SCRIPTS = {"render_studio.py"'))
+ assert.ok(!command.includes(paired.token)&&!command.includes(code))
+ assert.equal(Buffer.from(launcher.trimEnd().split('\n').pop(),'base64').toString(),source)
+ assert.ok(!launcher.includes(paired.token))
+ await writeFile(helper,source)
  const dir=path.join(base,'.zero-g','devices')
  const fs=await import('node:fs/promises')
  await fs.mkdir(dir,{recursive:true})

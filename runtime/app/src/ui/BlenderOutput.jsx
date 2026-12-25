@@ -1,3 +1,4 @@
+import {blenderTarget,openInBlender} from '../render3d/renderDevice.js';
 import {downloadGLB} from '../render3d/glbDownload.js';
 // 本机正式工程入口：点击时固定正式工程快照，生成 GLB 后交给本机 Blender。
 import React, { useEffect, useRef, useState } from 'react';
@@ -5,7 +6,7 @@ import { BoxPreview } from '../render3d/BoxPreview.jsx';
 import { generateBoxGLB } from '../render3d/gltfExport.js';
 import { btnSt } from './widgets.jsx';
 import { LOCAL_BLENDER } from '../config/runtime.js';
-const downloadOnly = !!globalThis.zgAccount || !LOCAL_BLENDER;
+const downloadOnly = !LOCAL_BLENDER;
 
 function BlenderJob({ snapshot, onNotice, onDone }) {
   const engineRef = useRef(null);
@@ -35,7 +36,13 @@ function BlenderJob({ snapshot, onNotice, onDone }) {
         const { buffer, hasAnimation } = await generateBoxGLB(engineRef.current, { meters: true, animation: snapshot.animation, blenderStill: snapshot.render });
         if (cancelled) return;
         if (LOCAL_BLENDER && buffer.byteLength > 100 * 1024 * 1024) throw new Error('当前过程动画/模型超过本机 100 MB 交接上限。请改用成型或当前过程态；动画未导入。');
-        if(downloadOnly){
+        if(snapshot.device){
+          onNotice('正在本机 Blender 中打开可编辑工程…')
+          const result=await openInBlender(snapshot.device,buffer,controller.signal)
+          if(!cancelled)onDone({ok:true,text:result.animation?.available?'已打开工程。空格播放，F12 渲染，Tab 编辑网格。':hasAnimation?'模型已打开，未识别到动画。':'静态工程已打开，可编辑网格和材质。'})
+          return
+        }
+        if(downloadOnly||snapshot.download){
           downloadGLB(buffer,`openbox3d-${snapshot.animation?'animation':'model'}.glb`);
           onDone({ok:true,text:'已发起 GLB 下载，保存后可在本机 Blender 中打开。'});
           return;
@@ -76,12 +83,13 @@ export function BlenderOutput({ s, m }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const [image,setImage]=useState(null);
   useEffect(()=>()=>{if(image)URL.revokeObjectURL(image);},[image]);
-  const start = async (render=false) => {
+  const start = async (render=false,download=false) => {
     if (pending.current) return;
     setImage(null);pending.current = true; setBusy(true); setFailed(false); setNotice(downloadOnly ? '正在准备 GLB…' : '正在检查本机 Blender…');
     try {
       if (s.layers.some(l => l.visible !== false && l.kind === 'image' && !l.img)) throw new Error('设计图片尚未加载完成，请先在设计页加载图片。');
-      if(!downloadOnly){
+      const device=window.zgAccount&&!download&&!render?await blenderTarget():null;
+      if(!downloadOnly&&!download&&!window.zgAccount){
       const response = await fetch('/api/blender/status');
       if (!response.ok) throw new Error('本地 Blender 接口不可用，请通过 npm start 启动。');
       const status = await response.json();
@@ -91,7 +99,7 @@ export function BlenderOutput({ s, m }) {
       if (!alive.current) return;
       const animation=!render&&pose==='animation';
       setNotice(animation ? '正在准备模型、贴图与折叠动画…' : '正在准备模型与贴图…');
-      setSnapshot({render, s: { ...s, fold: animation ? 0 : render || pose === 'closed' ? 100 : s.fold, spin: false, naturalMotion: false, check: 'art', stage3d: 'none' }, m: { ...m }, animation });
+      setSnapshot({render,device,download, s: { ...s, fold: animation ? 0 : render || pose === 'closed' ? 100 : s.fold, spin: false, naturalMotion: false, check: 'art', stage3d: 'none' }, m: { ...m }, animation });
     } catch (error) {
       if (alive.current) { setNotice(error.message || String(error)); setFailed(true); setBusy(false); }
       pending.current = false;
@@ -110,6 +118,10 @@ export function BlenderOutput({ s, m }) {
       </select>
     </label>
     <button data-testid="open-blender" onClick={()=>start()} disabled={busy} style={{ ...btnSt, width: '100%', padding: '9px 0', color: "var(--pink)", fontWeight: 700, opacity: busy ? 0.6 : 1 }}>{busy && !snapshot?.render ? '正在打开…' : downloadOnly?'下载 GLB':'在 Blender 中打开'}</button>
+    {window.zgAccount&&<div style={{display:'flex',alignItems:'center',gap:12,marginTop:8}}>
+      <button disabled={busy} style={btnSt} onClick={()=>start(false,true)}>下载 GLB</button>
+      <a target="_blank" rel="noopener" href="/devices">配置本机 Blender</a>
+    </div>}
     {downloadOnly && <p>如需 Cycles 渲染，请先配置「本机连接」，再到「材质与预览」点击拍摄。</p>}
     {LOCAL_BLENDER&&<>
       <button onClick={()=>start(true)} disabled={busy} style={{...btnSt,width:'100%',marginTop:8,padding:'9px 0'}}>{snapshot?.render?'正在渲染…':'Cycles 渲染成型图'}</button>
@@ -118,6 +130,6 @@ export function BlenderOutput({ s, m }) {
     </>}
     {notice && <div role="status" style={{ marginTop: 8, fontSize: 12, lineHeight: 1.6, color: failed ? "var(--danger)" : "var(--create)" }}>{notice}</div>}
     {snapshot && <BlenderJob snapshot={snapshot} onNotice={setNotice} onDone={done} />}
-    <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.6, color: "var(--muted)" }}>沿用当前盒型的折叠或装配预览，在 Blender 按空格播放或拖动时间轴；无过程动画的结构以静态模型打开。尺寸按毫米显示；影棚与真实压纹位移不随模型导入，镭射效果可能不同。</div>
+    <div style={{ marginTop: 8, fontSize: 11, lineHeight: 1.6, color: "var(--muted)" }}>沿用当前盒型的折叠或装配预览，在 Blender 按空格播放或拖动时间轴；无过程动画的结构以静态模型打开。打开后可编辑网格、贴图和关键帧，按 F12 用影棚相机渲染。保存的修改保留在电脑上的 .blend 工程中。</div>
   </div>;
 }

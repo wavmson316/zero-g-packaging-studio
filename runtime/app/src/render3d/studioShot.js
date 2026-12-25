@@ -1,4 +1,5 @@
 import {LOCAL_BLENDER} from '../config/runtime.js';
+import {renderDevice} from './renderDevice.js';
 import {Box3,Vector3} from 'three';
 import {generateBoxGLB} from './gltfExport.js';
 
@@ -42,8 +43,7 @@ export async function renderStudioFrame(engine,camera,signal) {
   if (!LOCAL_BLENDER) throw Error('请下载工程文件并在本机工作台中调用 Blender。');
   const shot=studioShot(engine,camera);
   const local=globalThis.zgAccount
-  const device=local&&window.zgPreferences.getItem('cycles.device')
-  if(local&&!device)throw Error('请先点击「本机连接」，配对电脑并选择 Blender。')
+  const device=local&&(await renderDevice(signal)).id
   if(local){
     shot.samples62=Number(window.zgPreferences.getItem('cycles.samples')||48)
     shot.edge62=Number(window.zgPreferences.getItem('cycles.edge')||1920)
